@@ -1,7 +1,9 @@
-# Where we stopped — 7 Oct 2026
+# Where we stopped — 2 Dec 2026
 
-Picking this back up: read this file first, then `CONTRIBUTING.md` and
-`DEPLOY.md`.
+Brought up to date on 2 Dec 2026 against `git log` (main at `dd3099f`, 20 Nov).
+Picking this back up: read this file first, then `CLAUDE.md`, `CONTRIBUTING.md`
+and `DEPLOY.md`. The project handoff (how this repo runs as a Claude Code
+Project, and the task backlog) is `PROJECT_HANDOFF.md`.
 
 ## State
 
@@ -98,7 +100,30 @@ then merged to main.
   optic-yellow ball, with an iPhone icon from `npm run render:icons`; links in
   text get a hairline underline that drops on hover.
 
+## Since the redesign (8 Oct – 20 Nov 2026)
+
+- **"See the work" guided scroll** (`src/scripts/tour.ts`): walks through the
+  serve at reading pace on a continuous path; any input stops it and a key skips
+  it. Fixed for iPhone and Safari on 14 Oct (`22d7056`).
+- **Ambient drift** (`src/components/Drift.astro`, 14 Oct, `e39e727`): faint
+  scan points crossing slowly in front of the page and light streaks behind it,
+  only on the browsing pages (Home, Projects, Build log, About). Articles and
+  the résumé stay still. The header's Pause motion switch pauses it too.
+- **Content** (15–16 Oct, `64a479d`, `248eb5a`): tennis and chess on `/about`
+  and `/resume`, so `/about` has no fill-in markers left; résumé skills; Contact
+  removed until a working alias exists; four build-log drafts (still
+  `draft: true`), each ending with the AI line.
+- **Root `CLAUDE.md` and `PROJECT_HANDOFF.md`** (27–30 Oct, `5bf82fc`..`562310d`):
+  the repo's rules for Claude Code threads, and the Project handoff. The build
+  doesn't read either.
+- **Forge pages** (4 and 20 Nov, `d8bdef5`, `dd3099f`): `/forge/privacy` and
+  `/forge/support` for the Forge iPhone and iPad app.
+
 ## Verified, last run
+
+Last run 7 Oct 2026 (`5143b50`), locally on the Mac. CI on `main` has passed
+since, through `dd3099f` (20 Nov: build, accessibility, links, budget and
+Lighthouse).
 
 | Check | Result |
 |---|---|
@@ -116,14 +141,13 @@ then merged to main.
 
 1. **Content interview, rounds 2 and 3.** This is the actual bottleneck —
    everything else is machinery waiting on it.
-   - The foot scanner specifics: origin, scanning approach, where ML fits,
-     what exists after N weeks, how accuracy gets measured, what's failed.
+   - The foot scanner case study: its phase table predates Phases 2–3, the
+     iPhone app and the first-fit insole, and it doesn't carry the AI line yet.
      Open questions are listed in `content/projects/foot-scanner.md`.
    - The other projects Brandon has started but hasn't described.
-   - Tennis and chess for `/about` — level, years, results.
-   - Résumé facts.
-2. **Fill the `[To fill in: ...]` markers** on `/about` and `/resume`. These are
-   real page content and would be publicly visible.
+   - Résumé facts: coursework and maths competitions.
+2. **The résumé's `TODO Brandon` comment** (`src/pages/resume.astro`) is the
+   last fill-in left; `/about` has none since 15 Oct.
 3. **Launch.** Deploying is done: brandongreene.dev is live from tank (it pulls
    `main` and rebuilds automatically) and hidden from search on purpose. Launch
    means building with `PUBLIC_ALLOW_INDEXING=true` on tank, and only after: the
@@ -153,11 +177,6 @@ then merged to main.
   touch" link to the footer. Never his personal address.
 - Résumé still needs: coursework worth naming and maths competitions (skills
   done 16 Oct, with the AI-agent qualifier).
-- Decided 15 Oct: tennis since childhood (school team, tournaments, lessons);
-  chess in rated over-the-board tournaments and online, no rating shown; the
-  study started 11 Sept 2026 (confirmed); the teacher stays unnamed; only the
-  shoe and calibration-object scans may appear on the site, not his foot.
-
 - **The AI disclosure line in the footer** — drafted, not approved. It reads:
   "Designed and coded with substantial help from Claude, an AI model. The
   projects are mine, and every claim on this site is checked against them."
@@ -176,20 +195,34 @@ then merged to main.
   The picture runs about 10 s: tennis 0–1.0, fire 1.0–2.4, chess 2.6, the
   scanner 4.2, machine learning 5.8, maths 7.2, everything 8.9–10.2. The voice
   can run longer over the settled pieces, and it plays together with the
-  effects. Sound never plays unless someone presses "Play with
-  sound". Keep it free of school, location or schedule details; parents review it
-  before launch. After adding the files, rebuild.
+  effects. These are real seconds: the score in `src/scripts/intro/index.ts`
+  (`TIMING`, `CAPTIONS`, `END`) runs at `PACE` 1.25. The effects play quietly
+  by themselves when the browser allows it, unless the reader muted them
+  before; the voiceover plays only when someone presses "Play with sound", and
+  then the voice is the clock the picture follows. Keep it free of school,
+  location or schedule details; parents review it before launch. After adding the files, rebuild.
 - **About intro links** — Mathematics currently goes to /projects ("Under every
   project"). Change the target or wording in `AboutIntro.astro` if he'd rather.
 
-- Contact method — leaning an alias on the domain. Personal email must never
-  appear in plain text.
-- Exact start date of the independent study. The log currently says
-  11 Sept 2026, inferred from "last week" said on the 18th. Needs confirming —
-  the log is only worth something if the dates are real.
-- Whether the CS teacher supervising the study wants to be named on the site.
 - When the teacher wants the site done (Brandon said "no hard deadline" but
   also that the site is a deliverable of the study — those conflict).
+
+## Decided
+
+- **15 Oct:** tennis since he was little (school team, tournaments, lessons,
+  for fun); chess in rated over-the-board tournaments and online, no rating
+  shown (`64a479d`).
+- **15 Oct:** the study started 11 Sept 2026, confirmed (`64a479d`).
+- **15 Oct:** the CS teacher stays unnamed (PROJECT_HANDOFF.md, D).
+- **15 Oct:** only the shoe and calibration-object scans may appear on the
+  site, never his foot.
+- **15 Oct:** Contact stays off until an alias on the domain (hello@) works;
+  his personal address never appears (`64a479d`).
+- **16 Oct:** Claude Code wrote most of the foot scanner's code while Brandon
+  directed it; the build-log drafts end with that line, and the case study
+  must too (`248eb5a`).
+- **7 Oct:** the serve stays a labelled illustration until `pose.json` exists
+  from his own footage (`af6ca13`).
 
 ## Standing constraints
 
