@@ -48,8 +48,7 @@ a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px
 a:focus-visible, button:focus-visible, summary:focus-visible {
   outline: 3px solid var(--court); outline-offset: 3px; border-radius: 2px;
 }
-:is(.top, .hero, .ticker, .side--lab, .log, .case-hero, .sticker, .quote, .call, .safety) :focus-visible { outline-color: var(--ball); }
-.ticker :focus-visible { outline-color: var(--court); }
+:is(.top, .hero, .side--lab, .log, .case-hero, .sticker, .quote, .call, .safety) :focus-visible { outline-color: var(--ball); }
 img { display: block; max-width: 100%; height: auto; }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 2.5rem; }
 .mono { font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -122,14 +121,6 @@ img { display: block; max-width: 100%; height: auto; }
 }
 .ball img { width: 100%; filter: hue-rotate(-115deg) saturate(1.6) brightness(1.25); }
 @keyframes rally { from { offset-distance: 22%; } to { offset-distance: 78%; } }
-
-/* ---------- Ticker: the band of things he does ---------- */
-.ticker { background: var(--ball); color: var(--court); overflow: hidden; border-block: 2px solid var(--court); }
-.ticker ul { display: flex; gap: 0; margin: 0; padding: 0.9rem 0; list-style: none; width: max-content;
-  animation: tick 60s linear infinite; }
-.ticker li { font: 800 1.4rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; padding: 0 1.4rem; display: flex; align-items: center; gap: 2.8rem; white-space: nowrap; }
-.ticker li::after { content: ''; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2px solid var(--court); }
-@keyframes tick { to { transform: translateX(-50%); } }
 
 /* ---------- Split: on court / in the lab, divided by the net ---------- */
 .split { display: grid; grid-template-columns: 1fr 1fr; position: relative; }
@@ -273,7 +264,6 @@ img { display: block; max-width: 100%; height: auto; }
 /* ---------- Phones: animation and short labels; paragraphs one tap down ---------- */
 @media (max-width: 40rem) {
   .wrap { padding: 0 1.25rem; }
-  .nav { display: none; }
   .top .wrap { gap: 1rem; justify-content: space-between; }
   .hero { min-height: 0; padding: 2.5rem 0 2.5rem; }
   .name { font-size: 3.05rem; margin-top: 1.8rem; }
@@ -284,7 +274,6 @@ img { display: block; max-width: 100%; height: auto; }
   .ball { width: 4rem; height: 4rem; offset-path: path('M 10 180 Q 150 10 250 150 Q 320 70 400 95'); }
   .kicker { font-size: 0.7rem; flex-wrap: wrap; border-radius: 1rem; }
   .kicker .when { display: none; }
-  .ticker li { font-size: 1.05rem; gap: 2rem; padding: 0 1rem; }
   .split { grid-template-columns: 1fr; }
   .split::before { display: none; }
   .side { padding: 3rem 1.25rem; }
@@ -345,3 +334,123 @@ img { display: block; max-width: 100%; height: auto; }
 /* Phones: paragraphs fold one tap down (the script wraps them). */
 .more summary { cursor: pointer; font: 400 0.8rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.6rem 0; }
 .more[open] summary { margin-bottom: 0.6rem; }
+
+/* ---------- Second voice: the same face, light and lower case ----------
+   Every heading used to shout in 800 capitals. One word per heading now
+   drops to 500 lower case, in the court colour on paper and the ball on
+   court, so headings have an emphasis without a second typeface. */
+.lite { font-weight: 500; text-transform: none; letter-spacing: -0.01em; color: var(--court); }
+:is(.hero, .side--lab, .log, .case-hero, .safety) .lite { color: var(--ball); }
+.failure .lite { color: inherit; }
+
+/* One oversized element per page: the newest log date, and "phase 0" on the
+   case study, where the whole project hangs on it. */
+.sheet tr.latest td:first-child { font-size: clamp(2.6rem, 1rem + 5vw, 5.5rem); letter-spacing: -0.03em; line-height: 0.9; white-space: nowrap; padding-right: 2.5rem; width: 1%; }
+.giant { font: 800 clamp(4rem, 1rem + 11vw, 11rem)/0.82 var(--display); letter-spacing: -0.04em; text-transform: uppercase;
+  margin: 1rem 0 0; color: var(--court); max-width: none !important; }
+.giant .lite { font-weight: 500; }
+
+/* ---------- The ball as the site's mark ----------
+   The full stop of the name, a ball on every section label that drops onto
+   its chalk mark the first time the section comes into view, the net between
+   case-study sections, and the full stop of the footer. */
+.bounce { display: inline-block; position: relative; width: 0.9em; height: 0.9em; margin-right: 0.55em; vertical-align: -0.05em; }
+.bounce::after { content: ''; position: absolute; left: -0.15em; right: -0.15em; bottom: -0.2em; height: 0.28em;
+  border: 2px solid currentColor; border-radius: 50%; opacity: 0.55; }
+.bounce i { position: absolute; inset: 0; border-radius: 50%; background: var(--ball);
+  box-shadow: inset -0.12em -0.12em 0 rgba(0,0,0,0.18), 0 0 0 1px rgba(18,24,33,0.35); }
+.side__label .bounce { font-size: 1rem; }
+h2 .bounce { font-size: 0.42em; vertical-align: 0.35em; }
+.case h2 small .bounce { font-size: 1rem; vertical-align: -0.2em; margin-right: 0.7em; }
+.js .bounce.wait i { opacity: 0; }
+.js .bounce.in i { opacity: 1; animation: drop 1.1s cubic-bezier(.3,.1,.6,1) both; }
+@keyframes drop {
+  0%   { transform: translateY(-2.6em); opacity: 0; }
+  10%  { opacity: 1; }
+  45%  { transform: translateY(0) scale(1.08, 0.9); }
+  70%  { transform: translateY(-0.7em); }
+  100% { transform: translateY(0); }
+}
+
+/* Between case-study sections: a net, dashed, with a post at each end. */
+[data-sections] > section + section { position: relative; padding-top: 3.2rem; }
+[data-sections] > section + section::before { content: ''; position: absolute; top: 0; left: 0; right: 0; max-width: 44rem;
+  border-top: 2px dashed var(--rule); }
+[data-sections] > section + section::after { content: ''; position: absolute; top: -0.45rem; left: 0; width: 44rem; max-width: 100%; height: 0.9rem;
+  border-inline: 3px solid var(--ink); pointer-events: none; }
+[data-sections] > section.safety::before, [data-sections] > section.safety::after { display: none; }
+[data-sections] > section.safety { padding-top: 2rem; }
+
+/* ---------- Tap the court ---------- */
+.hero { border-bottom: 3px solid var(--chalk); }
+.js .hero { cursor: crosshair; }
+.hint { position: absolute; right: 2.5rem; bottom: 1.2rem; margin: 0; color: var(--haze); display: none; }
+.js .hint { display: block; }
+.hint::before { content: ''; display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ball); margin-right: 0.6rem; }
+.hit { position: absolute; width: 5.5rem; height: 5.5rem; display: none; pointer-events: none;
+  offset-rotate: 0deg; filter: drop-shadow(0 0 18px rgba(212, 255, 58, 0.35)); }
+.hit img { width: 100%; filter: hue-rotate(-115deg) saturate(1.6) brightness(1.25); }
+.hero.hitting .hit { display: block; }
+.hero.hitting .ball { visibility: hidden; }
+.hit.rest { animation: drift 7s ease-in-out infinite alternate; }
+@keyframes drift { from { translate: 0 0; } to { translate: 6px -4px; } }
+.landing { position: absolute; width: 3rem; height: 0.9rem; margin: 2rem 0 0 -1.5rem; border: 2px solid var(--ball); border-radius: 50%;
+  pointer-events: none; animation: fade 2.6s ease-out forwards; }
+@keyframes fade { from { opacity: 0.9; } to { opacity: 0; } }
+
+/* ---------- Phone menu ---------- */
+.menu { display: none; font: 700 0.85rem/1 var(--display); color: var(--court); background: var(--ball); border: 0;
+  border-radius: 999px; padding: 0.7rem 1rem; cursor: pointer; position: relative; z-index: 2; min-height: 2.75rem; }
+.menu[aria-expanded='true'] { background: var(--chalk); }
+.menu[hidden] { display: none !important; }
+@media (max-width: 40rem) {
+  .top .wrap { gap: 0.6rem; }
+  .brand { margin-right: auto; position: relative; z-index: 2; }
+  .pause { padding: 0; width: 2.75rem; height: 2.75rem; justify-content: center; }
+  .pause__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu { display: block; }
+
+  /* Without JS there is no button, so the links stay in a row of their own. */
+  :root:not(.js) .top .wrap { flex-wrap: wrap; height: auto; padding-block: 0.8rem; }
+  :root:not(.js) .nav { width: 100%; margin: 0; gap: 1.2rem; flex-wrap: wrap; }
+
+  .js .nav { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 6rem 1.25rem 2rem; flex-direction: column; gap: 0;
+    background: var(--court); visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0s 0.25s;
+    background-image: linear-gradient(var(--court-2), var(--court-2)), linear-gradient(var(--court-2), var(--court-2));
+    background-size: 2px 100%, 100% 2px; background-position: 50% 0, 0 62%; background-repeat: no-repeat; }
+  .menu-open .nav { visibility: visible; opacity: 1; transition: opacity 0.25s; }
+  .menu-open body { overflow: hidden; }
+  .js .nav a { font: 800 2.6rem/1 var(--display); letter-spacing: -0.02em; text-transform: uppercase; color: var(--chalk);
+    padding: 1.1rem 0; border-bottom: 1px solid var(--court-2); }
+  .js .nav a[aria-current] { border-bottom: 1px solid var(--court-2); padding-bottom: 1.1rem; color: var(--ball); }
+
+  .hint { right: 1.25rem; bottom: 0.9rem; }
+  .hit { width: 4rem; height: 4rem; }
+  .sheet tr.latest td:first-child { width: auto; padding-right: 0; font-size: 2.2rem; white-space: normal; }
+  .giant { font-size: 4.2rem; }
+  [data-sections] > section + section { padding-top: 0; }
+  [data-sections] > section + section::before, [data-sections] > section + section::after { display: none; }
+}
+
+/* Paused: section balls are simply on their marks. */
+:root.paused .bounce i, .bounce.landed i { animation: none !important; opacity: 1 !important; }
+
+/* ---------- Photo slots ----------
+   Captioned photos of his own objects, set slightly askew like prints on a
+   board. Until real photos exist each slot says so plainly. */
+.photos { display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 2.5rem; align-items: start; margin-top: 4rem; }
+.photos .photo:nth-child(2) { margin-top: 3rem; }
+.photos .photo:nth-child(3) { margin-top: 1rem; }
+.photo { margin: 0; transform: rotate(var(--tilt, 0deg)); }
+.photo__slot { aspect-ratio: 4 / 3; border: 2px dashed var(--rule); border-radius: 0.4rem; background: #EAE5D8;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 0.4rem;
+  padding: 1.5rem; color: var(--graphite); font-size: 0.95rem; }
+.photo__slot span { font: 700 0.95rem/1 var(--display); color: var(--ink); }
+.photo figcaption { margin-top: 0.7rem; color: var(--graphite); font-size: 0.75rem; }
+.photo--wide { max-width: 30rem; margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .photos { grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 2.5rem; }
+  .photos .photo:nth-child(n) { margin-top: 0; }
+  .photos .photo:first-child { grid-column: 1 / -1; }
+  .photo__slot { font-size: 0.85rem; padding: 1rem; }
+}

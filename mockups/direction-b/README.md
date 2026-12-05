@@ -25,3 +25,8 @@ words (On court, Off court, Flat feet. Tennis., In the kit bag) are all things
 Brandon does. The case study's phase
 table is as `foot-scanner.md` states it (updated 25 Sep); the October log
 drafts suggest phases 2 to 4 have moved since, which needs Brandon's check.
+
+Photo slots: Home (three, under the kit bag) and the case study (the marker
+mat) have dashed frames marked "Photo to come". They wait for Brandon's own
+photos of objects; never feet, people, his school or anything showing where
+he is.

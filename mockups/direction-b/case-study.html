@@ -15,13 +15,16 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="index.html"><i aria-hidden="true"></i>Brandon Greene</a>
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" id="site-nav" aria-label="Main">
       <a href="case-study.html" aria-current="page">Projects</a>
       <a href="index.html#log">Build log</a>
       <a href="/about">About</a>
       <a href="#">Résumé</a>
     </nav>
-    <button class="pause" type="button" aria-pressed="false" data-pause hidden>Pause motion</button>
+    <!-- One switch for every moving thing, and the phone menu. Both appear
+         once b.js runs; without JS nothing moves and the links stay in view. -->
+    <button class="pause" type="button" aria-pressed="false" data-pause hidden><span class="pause__label">Pause motion</span></button>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav" data-menu hidden>Menu</button>
   </div>
 </header>
 
@@ -30,7 +33,7 @@
   <section class="case-hero" aria-labelledby="t">
     <div class="wrap">
       <p class="crumbs mono"><a href="index.html#work">Projects</a> / Foot scanner</p>
-      <h1 id="t">Foot scanner for custom orthotics</h1>
+      <h1 id="t">Foot scanner <span class="lite">for custom orthotics</span></h1>
       <p class="summary">A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
       <dl class="card-strip">
         <div><dt class="mono">Status</dt><dd class="status">In progress</dd></div>
@@ -65,13 +68,14 @@
     </nav>
 
     <div data-sections>
-      <section id="problem"><h2><small>01</small>The problem</h2>
+      <section id="problem"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>01</small>The problem</h2>
         <p>I have flat feet and I play tennis. Custom orthotics are made to the shape of one specific foot, and that custom fit is most of what makes them expensive.</p>
         <p>The interesting question isn't whether a 3D printer can make an insole. It's whether the <em>measurement</em> can be made cheap enough to be worth doing. A device built from a bad scan is worse than no device.</p>
         <p>So the deliverable is the scan-to-device pipeline, not a single insole.</p>
       </section>
 
-      <section id="decision"><h2><small>02</small>The decision it's built around</h2>
+      <section id="decision"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>02</small>The decision it's built around</h2>
+        <p class="giant" aria-hidden="true"><span class="lite">phase</span> 0</p>
         <div class="quote"><p>If I measure my foot ten times, how much do the answers disagree with each other?</p></div>
         <p>That check is Phase 0, and it gates everything else. Nothing past Phase 1 gets built until Phase 0 passes.</p>
         <ol class="draw" aria-label="The eight phases">
@@ -86,8 +90,13 @@
         </ol>
       </section>
 
-      <section id="how"><h2><small>03</small>How it works</h2>
+      <section id="how"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>03</small>How it works</h2>
         <p><strong>Turning photos into millimetres.</strong> Every scan includes a printed marker mat in frame. The markers give the software a known real-world scale and tell it where the camera was for each photo. The mat has a 100 mm check bar, measured with a ruler before scanning.</p>
+        <!-- PHOTO SLOT, Brandon: the printed marker mat, nothing on it. -->
+        <figure class="photo photo--wide" style="--tilt:-1deg">
+          <div class="photo__slot"><span>Photo to come</span>The printed marker mat, with its 100 mm check bar</div>
+          <figcaption class="mono">Marker mat · month, year</figcaption>
+        </figure>
         <p><strong>Three capture conditions, because a foot isn't one shape.</strong></p>
         <div class="zones">
           <div class="zone"><span class="mono">No body weight</span><div class="load" aria-hidden="true"><i style="width:6%"></i></div><b>Non-weight-bearing</b><p>The structural shape, subtalar neutral. The only condition where the sole is visible.</p></div>
@@ -102,11 +111,11 @@
         </div>
       </section>
 
-      <section id="now"><h2><small>04</small>What exists right now</h2>
+      <section id="now"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>04</small>What exists right now</h2>
         <p>A working local web app with two sides, served from my own computer: a <strong>scan page</strong> for the person being fitted, with guided capture, spoken cues and a break-in guide; and a <strong>studio page</strong> for me, with incoming submissions, status tracking and the Phase 0 research tools.</p>
       </section>
 
-      <section id="evidence"><h2><small>05</small>Evidence, and what I can't claim yet</h2>
+      <section id="evidence"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>05</small>Evidence, and what I can't claim yet</h2>
         <div class="tally">
           <div><b>14</b><span>commits, 16–25 Sep 2026</span></div>
           <div><b>52</b><span>Python tests</span></div>
@@ -118,12 +127,12 @@
         </div>
       </section>
 
-      <section id="wrong" class="failure"><h2><small>06</small>What I got wrong</h2>
+      <section id="wrong" class="failure"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>06</small>What I got wrong</h2>
         <p><strong>I designed a capture condition I can't perform alone.</strong> Holding a foot in subtalar neutral needs someone else to position it. The protocol now has a separate label for the relaxed version I can do alone, and the analysis keeps the two apart.</p>
         <p><strong>I assumed printers print at the size you ask for.</strong> They don't. That's what the 100 mm check bar is for.</p>
       </section>
 
-      <section id="scope" class="safety"><h2><small>07</small>Scope and safety</h2>
+      <section id="scope" class="safety"><h2><small><span class="bounce" aria-hidden="true"><i></i></span>07</small>Scope and safety</h2>
         <p>This is an engineering project about measurement and fabrication cost. It is not a medical device and is not presented as one, it makes no claim of equivalence to a prescribed orthotic, and nothing produced by it goes into a tennis shoe without a clinician signing off first. Any result from it would be a single unblinded case study on my own feet, which is not evidence about anyone else.</p>
       </section>
     </div>
@@ -141,44 +150,6 @@
   </div>
 </footer>
 
-<script>
-  document.documentElement.classList.add('js');
-  // The one Pause motion switch: one label, aria-pressed carries the state,
-  // remembered where storage allows (it can throw when blocked).
-  const store = {
-    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-  };
-  const btn = document.querySelector('[data-pause]');
-  const root = document.documentElement;
-  const set = (on) => {
-    root.classList.toggle('paused', on);
-    btn.setAttribute('aria-pressed', String(on));
-  };
-  btn.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  set(store.get('motion') === 'paused');
-  btn.addEventListener('click', () => {
-    const on = !root.classList.contains('paused');
-    store.set('motion', on ? 'paused' : 'on');
-    set(on);
-  });
-
-  // Phones: each section folds behind its heading (as phone-collapse.ts).
-  // Done once at load, so turning the phone never closes what the reader
-  // opened. The first section, and any section the URL points at, start open.
-  // Wide screens and no-JS keep plain headings and every section open.
-  if (matchMedia('(max-width: 40rem)').matches) {
-    const target = location.hash.slice(1);
-    document.querySelectorAll('[data-sections] > section').forEach((sec, i) => {
-      const h = sec.querySelector(':scope > h2');
-      const d = document.createElement('details');
-      d.open = i === 0 || sec.id === target;
-      const sum = document.createElement('summary');
-      sum.append(h);
-      d.append(sum, ...sec.childNodes);
-      sec.append(d);
-    });
-  }
-</script>
+<script src="b.js"></script>
 </body>
 </html>
