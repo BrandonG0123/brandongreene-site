@@ -1,0 +1,100 @@
+// Exercises the mock-up's controls in a real (software-rendered) browser:
+//   node mockups/direction-c/check.mjs        (from the repo root)
+// Rolling with the keys, a flick and a bounce, Tab and Enter, Back to start,
+// Pause, and the dive landing on the case study.
+
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  try {
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0);
+const base = `http://localhost:${server.address().port}/mockups/direction-c/`;
+
+let failed = 0;
+const ok = (cond, what) => {
+  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!cond) failed++;
+};
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base + 'home.html');
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+const ball = () => page.evaluate(() => [Number(document.querySelector('[data-x]').textContent), Number(document.querySelector('[data-y]').textContent)]);
+const card = () => page.evaluate(() => (document.querySelector('[data-card]').hidden ? null : document.querySelector('[data-card] h2')?.textContent));
+
+await page.waitForTimeout(500);
+const b0 = await ball();
+ok((await card()) === 'Foot scanner for custom orthotics', 'opens parked at the foot scanner');
+
+await page.mouse.move(700, 450);
+await page.keyboard.down('ArrowRight');
+await page.waitForTimeout(700);
+await page.keyboard.up('ArrowRight');
+await page.waitForTimeout(1500);
+const b1 = await ball();
+ok(Math.hypot(b1[0] - b0[0], b1[1] - b0[1]) > 60, `arrow key rolls the ball (${b0} → ${b1})`);
+const b1b = await ball();
+await page.waitForTimeout(800);
+const b2 = await ball();
+ok(Math.hypot(b2[0] - b1b[0], b2[1] - b1b[1]) < 30, 'it slows down and stops by itself');
+
+// A hard flick: drag the handle fast and let go.
+const g = await page.locator('[data-grab]').boundingBox();
+const cx = g.x + g.width / 2, cy = g.y + g.height / 2;
+await page.mouse.move(cx, cy);
+await page.mouse.down();
+for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 40, cy + i * 8);
+await page.mouse.up();
+await page.waitForTimeout(2500);
+const b3 = await ball();
+ok(Math.hypot(b3[0] - b2[0], b3[1] - b2[1]) > 100, `a flick sends it rolling (${b2} → ${b3})`);
+ok(b3[0] >= 33 && b3[0] <= 1367 && b3[1] >= 33 && b3[1] <= 867, 'and it stays on the mat');
+
+await page.getByRole('button', { name: 'Back to start' }).first().click();
+await page.waitForTimeout(300);
+ok(String(await ball()) === '780,490', 'Back to start puts the ball on the start mark');
+
+// Tab to a pin rolls there; Enter on it opens it.
+await page.locator('.pin').nth(1).focus();
+await page.keyboard.press('Shift+Tab');
+await page.keyboard.press('Tab');
+await page.waitForTimeout(2500);
+ok((await card()) === 'Build log', 'Tab to a pin rolls the ball to that station');
+
+await page.getByRole('button', { name: 'Pause motion' }).click();
+await page.locator('.pin').nth(0).click();
+await page.waitForTimeout(200);
+ok((await card()) === 'Foot scanner for custom orthotics', 'paused, a click jumps straight to the station');
+await page.getByRole('button', { name: 'Play motion' }).click();
+
+// Opening the foot scanner dives, then lands on the case study.
+await page.locator('[data-card] a.open').click();
+await page.waitForTimeout(600);
+const mid = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue('--dive')));
+ok(mid > 0.1 && mid < 1, `the dive is under way (${mid})`);
+await page.waitForURL(/case\.html/, { timeout: 10000 });
+ok(true, 'and it lands on the case study');
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+await page.keyboard.press('Escape');
+await page.waitForURL(/home\.html/, { timeout: 10000 });
+ok(true, 'Esc goes back to the mat');
+
+ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);

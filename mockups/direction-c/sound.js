@@ -1,0 +1,76 @@
+// The ball's sound: a soft felt-on-paper roll that follows its speed, and a dull
+// knock when it bounces. Synthesised, quiet, and off until the reader turns it on
+// (the choice is remembered). Nothing is created until then, so a page that never
+// asks for sound never opens an audio context.
+
+const KEY = 'direction-c-sound';
+
+export function createSound() {
+  let ctx = null;
+  let master, rollGain, rollFilter;
+  let on = false;
+
+  function start() {
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    master.gain.value = 0.5;
+    master.connect(ctx.destination);
+
+    // Rolling: looped noise through a band-pass, louder and brighter with speed.
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; // brown-ish: felt, not hiss
+      data[i] = last * 6;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+    rollFilter = ctx.createBiquadFilter();
+    rollFilter.type = 'bandpass';
+    rollFilter.Q.value = 0.8;
+    rollFilter.frequency.value = 300;
+    rollGain = ctx.createGain();
+    rollGain.gain.value = 0;
+    noise.connect(rollFilter).connect(rollGain).connect(master);
+    noise.start();
+  }
+
+  return {
+    get on() {
+      return on;
+    },
+    /** Called from a click, so the browser allows audio to start. */
+    set(value) {
+      on = value;
+      localStorage.setItem(KEY, on ? 'on' : 'off');
+      if (on && !ctx) start();
+      if (ctx) (on ? ctx.resume() : ctx.suspend());
+    },
+    /** The reader turned sound on before; it still needs a click to start. */
+    wanted: () => localStorage.getItem(KEY) === 'on',
+    roll(speed) {
+      if (!on || !ctx) return;
+      const k = Math.min(speed / 1000, 1);
+      rollGain.gain.setTargetAtTime(k * 0.09, ctx.currentTime, 0.05);
+      rollFilter.frequency.setTargetAtTime(220 + k * 700, ctx.currentTime, 0.05);
+    },
+    bounce(impact) {
+      if (!on || !ctx) return;
+      const k = Math.min(impact / 1200, 1);
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.05 + k * 0.2, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(g).connect(master);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    },
+  };
+}

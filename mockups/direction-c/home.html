@@ -24,6 +24,7 @@
       <button type="button" aria-pressed="true" data-view="mat">Mat</button>
       <button type="button" aria-pressed="false" data-view="list">List</button>
     </div>
+    <button class="tool sound wide-only" type="button" aria-pressed="false" data-sound>Sound</button>
     <button class="pause" type="button" aria-pressed="false" data-pause>Pause motion</button>
     <button class="menu" type="button">Menu</button>
   </header>
@@ -42,25 +43,80 @@
             <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> roll</span>
             <span><kbd>Tab</kbd> next station</span>
             <span><kbd>Enter</kbd> open</span>
+            <span>Drag the ball to flick it</span>
           </div>
         </div>
 
-        <div class="readout mono muted" aria-hidden="true">
-          <span>Ball x <b data-x>0</b> mm</span>
-          <span>y <b data-y>0</b> mm</span>
-        </div>
+        <!-- Over the ball: the handle for dragging and flicking it. -->
+        <div class="grab" data-grab aria-hidden="true"><span class="grab-hint mono" data-grab-hint>Drag to flick</span></div>
 
         <a class="scroll-cue mono muted" href="#list">Or browse as a list ↓</a>
 
         <!-- Pins are generated per station; the card shows the parked one. -->
         <article class="card" data-card aria-live="polite"></article>
 
-        <div class="sheet" data-sheet>
-          <div data-sheet-body></div>
-          <div class="chips" role="group" aria-label="Stations" data-chips></div>
+        <div class="dock">
+          <div class="tools">
+            <div class="readout mono muted wide-only" aria-hidden="true">
+              <span>Ball x <b data-x>0</b> mm</span>
+              <span>y <b data-y>0</b> mm</span>
+            </div>
+            <button class="tool" type="button" popovertarget="controls">Controls</button>
+            <button class="tool" type="button" data-reset>Back to start</button>
+            <button class="tool sound phone-only" type="button" aria-pressed="false" data-sound>Sound</button>
+          </div>
+          <div class="sheet" data-sheet>
+            <div data-sheet-body></div>
+            <div class="chips" role="group" aria-label="Stations" data-chips></div>
+          </div>
+        </div>
+
+        <!-- The dive: the case study's opening panel arrives as the camera lands. -->
+        <div class="dive-panel" aria-hidden="true">
+          <span class="crumb mono"><span>← Back to the mat</span> <span class="muted">/ Station 01</span></span>
+          <span class="status status--in-progress">In progress</span>
+          <h2>Foot scanner for custom orthotics</h2>
+          <p>A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
         </div>
       </div>
     </section>
+
+    <div class="help" id="controls" popover aria-labelledby="controls-h">
+      <div class="help__head">
+        <h2 id="controls-h">Controls</h2>
+        <button class="tool" type="button" popovertarget="controls" popovertargetaction="hide">Close <kbd>Esc</kbd></button>
+      </div>
+      <div class="help__cols">
+        <section>
+          <h3 class="mono muted">Keyboard</h3>
+          <dl>
+            <dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Roll the ball</dd>
+            <dt><kbd>Tab</kbd></dt><dd>Roll to the next station</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Open the station the ball is at</dd>
+          </dl>
+        </section>
+        <section>
+          <h3 class="mono muted">Mouse</h3>
+          <dl>
+            <dt>Click the mat</dt><dd>Roll there</dd>
+            <dt>Drag the ball</dt><dd>Flick it; it bounces off things</dd>
+          </dl>
+        </section>
+        <section>
+          <h3 class="mono muted">Touch</h3>
+          <dl>
+            <dt>Tap the mat</dt><dd>Roll there</dd>
+            <dt>Drag the ball</dt><dd>Flick it</dd>
+            <dt>Swipe elsewhere</dt><dd>Scroll down to the list</dd>
+          </dl>
+        </section>
+      </div>
+      <p class="muted">With motion paused, the ball moves straight to where you send it instead of rolling.</p>
+      <div class="help__foot">
+        <button class="tool" type="button" data-reset>Back to start</button>
+        <a class="tool" href="#list">Browse as a list</a>
+      </div>
+    </div>
 
     <section class="list" id="list" aria-labelledby="list-h">
       <header>
@@ -110,14 +166,15 @@
 
   <script type="module">
     import { createWorld, STATIONS } from './world.js';
+    import { createSound } from './sound.js';
 
     // What each station's card says. Every line is already on the site.
     const CARDS = {
       foot: { kicker: '<span class="status status--in-progress">In progress</span>', title: 'Foot scanner for custom orthotics',
         body: 'A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.',
-        meta: 'Solo · updated 25 Sep 2026', href: 'case.html', cta: 'Open the case study' },
+        meta: 'Solo · updated 25 Sep 2026', href: 'case.html', cta: 'Open the case study', dive: true },
       log: { kicker: '<span class="mono muted">2 entries</span>', title: 'Build log', body: 'The week-to-week work, including the parts that don\'t work yet.',
-        meta: 'Latest: Built this site, 18 Sep 2026', href: '#list', cta: 'Read the log' },
+        meta: 'Latest: Built this site · 18 Sep 2026', href: '#list', cta: 'Read the log' },
       math: { kicker: '<span class="mono muted">About</span>', title: 'Mathematics', body: 'Under every project.', meta: '', href: '#list', cta: 'Open' },
       tennis: { kicker: '<span class="mono muted">About</span>', title: 'Tennis', body: 'Since I was little. It\'s also where the foot scanner started, because I have flat feet.', meta: '', href: '#list', cta: 'Open' },
       chess: { kicker: '<span class="mono muted">About</span>', title: 'Chess', body: 'Rated over-the-board tournaments and online.', meta: '', href: '#list', cta: 'Open' },
@@ -126,13 +183,21 @@
 
     const params = new URLSearchParams(location.search);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = reduced || params.has('still');
     const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
-    const phone = matchMedia('(max-width: 700px)').matches;
+    const phone = () => matchMedia('(max-width: 700px)').matches;
+    const root = document.documentElement;
+    let paused = false;
 
     if (gl) {
-      document.documentElement.classList.add('world-on'); // removed again below if the scene fails
+      root.classList.add('world-on'); // removed again by createWorld if the scene fails
       const layer = document.querySelector('[data-layer]');
       const card = document.querySelector('[data-card]');
+      const grab = document.querySelector('[data-grab]');
+      const hint = document.querySelector('[data-grab-hint]');
+      const sound = createSound();
+      let world = null;
+
       const pins = {};
       for (const s of STATIONS) {
         const b = document.createElement('button');
@@ -140,8 +205,10 @@
         b.type = 'button';
         b.innerHTML = `<b>${s.n}</b><span>${s.name}</span>`;
         b.setAttribute('aria-label', `Roll to ${s.name}`);
-        b.addEventListener('click', () => world?.park(s.id));
-        b.addEventListener('focus', () => world?.park(s.id));
+        // Tabbing to a pin rolls the ball there; Enter then opens it. With a mouse,
+        // the first click rolls there and a second click opens.
+        b.addEventListener('focus', () => b.matches(':focus-visible') && world?.park(s.id));
+        b.addEventListener('click', () => (world?.active?.id === s.id ? open(s.id) : world?.park(s.id)));
         layer.append(b);
         pins[s.id] = b;
       }
@@ -155,58 +222,119 @@
         chips.append(c);
       }
 
+      // Opening a station. The foot scanner has a case study, so the camera dives
+      // into it first, unless motion is paused or reduced.
+      function open(id) {
+        const c = CARDS[id];
+        if (c.dive && !still && !paused) {
+          root.classList.add('diving');
+          world.diveTo().then(() => (location.href = c.href));
+        } else location.href = c.href;
+      }
+      layer.addEventListener('click', (e) => {
+        const a = e.target.closest('a[data-station]');
+        if (!a) return;
+        e.preventDefault();
+        open(a.dataset.station);
+      });
+
       let shown = null;
+      const fading = document.querySelectorAll('.intro, .dock, .card, .grab, .scroll-cue, .top .seg, .top .sound');
       const x = document.querySelector('[data-x]'), y = document.querySelector('[data-y]');
-      let world;
       world = await createWorld(document.querySelector('.world canvas'), {
         mode: 'home',
-        still: reduced || params.has('still'),
+        still,
+        onRoll: (v) => sound.roll(v),
+        onBounce: (v) => sound.bounce(v),
         onFrame(a) {
           const id = a.active;
+          root.style.setProperty('--dive', a.dive.toFixed(3));
+          root.classList.toggle('dive-on', a.dive > 0);
+          // The mat's interface fades in the first quarter of the dive. Set here
+          // rather than from --dive in CSS: Chromium didn't always repaint those.
+          const fade = String(Math.max(0, 1 - a.dive * 4));
+          for (const el of fading) el.style.opacity = fade;
           for (const s of STATIONS) {
             const p = pins[s.id];
             p.style.left = a[s.id].x + 'px';
             p.style.top = a[s.id].y + 'px';
             // The parked station's card replaces its pin, but a pin that has keyboard
             // focus stays, or focus would drop to the page and Tab would lose its place.
-            p.classList.toggle('pin--under-card', !phone && s.id === id && document.activeElement !== p);
+            const under = !phone() && s.id === id && document.activeElement !== p;
+            p.classList.toggle('pin--under-card', under);
+            p.style.opacity = under ? '0' : fade;
           }
+          const d = Math.max(44, a.ball.r * 2 + 20);
+          Object.assign(grab.style, { left: a.ball.x + 'px', top: a.ball.y + 'px', width: d + 'px', height: d + 'px' });
           x.textContent = a.ballMm.x;
           y.textContent = a.ballMm.y;
+          card.hidden = !id;
           if (id) {
             card.style.left = a[id].x + 'px';
             card.style.top = a[id].y + 'px';
-            card.hidden = false;
-          } else card.hidden = true;
+          }
           if (id !== shown) {
             shown = id;
             const c = CARDS[id];
+            chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
             if (!c) return;
             card.innerHTML = `<div class="kicker">${c.kicker}<span class="mono muted">Station ${STATIONS.find((s) => s.id === id).n}</span></div>
               <h2>${c.title}</h2><p>${c.body}</p>
-              <div class="kicker"><a class="open" href="${c.href}">${c.cta} <kbd>Enter</kbd></a><span class="meta">${c.meta.replace(' · ', '<br>')}</span></div>`;
+              <div class="kicker"><a class="open" href="${c.href}" data-station="${id}">${c.cta} <kbd>Enter</kbd></a><span class="meta">${c.meta.replace(' · ', '<br>')}</span></div>`;
             document.querySelector('[data-sheet-body]').innerHTML = `<div class="row"><div>${c.kicker}<h2>${c.title}</h2>
-              <span class="meta muted" style="font-size:.8rem">${c.meta || c.body}</span></div><a class="open" href="${c.href}">Open</a></div>`;
-            chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+              <span class="meta muted" style="font-size:.8rem">${c.meta || c.body}</span></div><a class="open" href="${c.href}" data-station="${id}">Open</a></div>`;
           }
         },
       });
 
-      document.querySelector('[data-pause]').addEventListener('click', (e) => {
-        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-        e.currentTarget.setAttribute('aria-pressed', String(on));
-        e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
-        world?.setPaused(on);
-      });
-      document.querySelectorAll('[data-view]').forEach((b) =>
-        b.addEventListener('click', () => {
-          if (b.dataset.view === 'list') document.getElementById('list').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-        })
-      );
-      document.documentElement.dataset.ready = '1';
-    } else {
-      document.documentElement.dataset.ready = '1';
+      if (world) {
+        world.attachGrab(grab, () => hint.remove());
+        if (reduced) hint.textContent = 'Drag to move';
+
+        // Arrow keys roll the ball while the mat is on screen; elsewhere they scroll.
+        const onMat = () => scrollY < innerHeight * 0.5 && !document.querySelector(':popover-open');
+        addEventListener('keydown', (e) => {
+          if (e.key.startsWith('Arrow') && onMat()) {
+            e.preventDefault();
+            world.key(e.key, true);
+          } else if (e.key === 'Enter' && onMat() && world.active && !e.target.closest('a, button')) {
+            open(world.active.id);
+          }
+        });
+        addEventListener('keyup', (e) => e.key.startsWith('Arrow') && world.key(e.key, false));
+        addEventListener('blur', () => ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((k) => world.key(k, false)));
+
+        document.querySelectorAll('[data-reset]').forEach((b) =>
+          b.addEventListener('click', () => {
+            document.getElementById('controls').hidePopover?.();
+            world.reset();
+          })
+        );
+        document.querySelector('[data-pause]').addEventListener('click', (e) => {
+          paused = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+          e.currentTarget.setAttribute('aria-pressed', String(paused));
+          e.currentTarget.textContent = paused ? 'Play motion' : 'Pause motion';
+          world.setPaused(paused);
+        });
+        const soundButtons = document.querySelectorAll('[data-sound]');
+        soundButtons.forEach((b) =>
+          b.addEventListener('click', () => {
+            sound.set(!sound.on);
+            soundButtons.forEach((o) => o.setAttribute('aria-pressed', String(sound.on)));
+          })
+        );
+        document.querySelectorAll('[data-view]').forEach((b) =>
+          b.addEventListener('click', () => {
+            if (b.dataset.view === 'list') document.getElementById('list').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+          })
+        );
+
+        // Fixed states for the screenshots.
+        if (params.has('dive')) world.setDive(Number(params.get('dive')));
+        if (params.has('help')) document.getElementById('controls').showPopover();
+      }
     }
-  </script>
+    root.dataset.ready = '1';
+    </script>
 </body>
 </html>

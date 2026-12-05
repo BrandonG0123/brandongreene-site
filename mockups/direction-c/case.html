@@ -193,6 +193,10 @@
         world?.setPaused(on);
       });
     }
+    // Esc goes back to the mat, as the breadcrumb says.
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) location.href = 'home.html';
+    });
     document.documentElement.dataset.ready = '1';
   </script>
 </body>

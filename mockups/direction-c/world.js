@@ -45,7 +45,7 @@ export async function createWorld(canvas, options) {
   }
 }
 
-async function build(canvas, { mode = 'home', still = false, onFrame } = {}) {
+async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, onBounce } = {}) {
   await document.fonts.ready;
   await Promise.all([
     document.fonts.load('500 40px "IBM Plex Mono"'),
@@ -267,83 +267,279 @@ async function build(canvas, { mode = 'home', still = false, onFrame } = {}) {
     calibG.add(dims);
   }
 
-  // ---- Ball motion -----------------------------------------------------------------
-  const start = new THREE.Vector3(80, BALL_R, 40);
-  const pos = start.clone();
-  const target = new THREE.Vector3();
+  // ---- Ball physics ------------------------------------------------------------------
+  // A felt ball on paper: it rolls where it's pushed, slows down by itself, and
+  // bounces off the objects and the edge of the mat. Each object is a capsule on
+  // the mat (a segment plus a radius), close enough to its footprint for a ball.
+  const SHAPES = {
+    foot: { half: 42, r: 36, rot: 0.35 },
+    log: { a: [-50, 15], b: [45, -22], r: 44 },
+    math: { half: 0, r: 64 },
+    tennis: { half: 120, r: 5, rot: -0.5 },
+    chess: { half: 0, r: 34 },
+    ml: { half: 42, r: 36, rot: 0.25 },
+  };
+  const colliders = STATIONS.map((s) => {
+    const c = SHAPES[s.id];
+    if (c.a) return { id: s.id, a: [s.x + c.a[0], s.z + c.a[1]], b: [s.x + c.b[0], s.z + c.b[1]], r: c.r };
+    // Rotating a group by θ about y turns its x axis to (cos θ, 0, -sin θ).
+    const dx = Math.cos(c.rot || 0) * c.half, dz = -Math.sin(c.rot || 0) * c.half;
+    return { id: s.id, a: [s.x - dx, s.z - dz], b: [s.x + dx, s.z + dz], r: c.r };
+  });
+
+  const START = new THREE.Vector3(80, BALL_R, 40);
+  const pos = START.clone();
+  const vel = new THREE.Vector2(); // mm/s on the mat (x, z)
+  const keys = new Set();
+  let target = null; // a point the ball is steering to
+  let targetSince = 0;
+  let parkedId = null; // the station the ball was sent to, if any
   let active = null;
+  let dragPoint = null;
   let ready = false;
-  const history = [];
+  const trail = [];
+  let sinceDot = 0;
+  let speedNow = 0;
+
+  const frontOf = (s) => new THREE.Vector3(s.x + s.r * 0.55, BALL_R, s.z + s.r * 0.75);
+  // During the dive the ball rolls aside, along the front of the object and out of
+  // the frame, so the case study's object stands alone with its labels.
+  const caseSpot = (s) => new THREE.Vector3(s.x - 172, BALL_R, s.z + 195);
+  const asidePath = (from, s) => new THREE.CatmullRomCurve3([from, new THREE.Vector3(s.x - 40, BALL_R, s.z + 165), caseSpot(s)]);
 
   function park(id) {
     const s = at(id);
-    // Stop just short of the object, on the side facing the camera.
-    target.set(s.x + s.r * 0.55, BALL_R, s.z + s.r * 0.75);
+    target = frontOf(s);
+    targetSince = performance.now();
+    parkedId = id;
     active = s;
-    if (still && ready) loop(performance.now());
+    kick();
   }
 
-  // The mock-up's frozen moment: the ball has rolled from the start mark to the
+  function rollTo(x, z) {
+    const s = STATIONS.find((st) => Math.hypot(st.x - x, st.z - z) < st.r);
+    if (s) return park(s.id);
+    target = new THREE.Vector3(clampX(x), BALL_R, clampZ(z));
+    targetSince = performance.now();
+    parkedId = null;
+    kick();
+  }
+
+  function reset() {
+    pos.copy(START);
+    vel.set(0, 0);
+    target = null;
+    parkedId = null;
+    active = null;
+    trail.length = 0;
+    updateTrail();
+    ball.position.copy(pos);
+    kick();
+  }
+
+  const clampX = (x) => THREE.MathUtils.clamp(x, -MAT_W / 2 + BALL_R, MAT_W / 2 - BALL_R);
+  const clampZ = (z) => THREE.MathUtils.clamp(z, -MAT_D / 2 + BALL_R, MAT_D / 2 - BALL_R);
+
+  // Push the ball out of anything it overlaps; with `bounce`, reflect its velocity.
+  function resolve(bounce) {
+    for (const c of colliders) {
+      if (sunk(c.id)) continue;
+      const [ax, az] = c.a, [bx, bz] = c.b;
+      const ex = bx - ax, ez = bz - az;
+      const len2 = ex * ex + ez * ez;
+      const k = len2 ? THREE.MathUtils.clamp(((pos.x - ax) * ex + (pos.z - az) * ez) / len2, 0, 1) : 0;
+      const qx = ax + ex * k, qz = az + ez * k;
+      let nx = pos.x - qx, nz = pos.z - qz;
+      const d = Math.hypot(nx, nz) || 0.001;
+      const min = c.r + BALL_R;
+      if (d >= min) continue;
+      nx /= d;
+      nz /= d;
+      pos.x = qx + nx * min;
+      pos.z = qz + nz * min;
+      const vn = vel.x * nx + vel.y * nz;
+      if (bounce && vn < 0) {
+        vel.x -= 1.55 * vn * nx;
+        vel.y -= 1.55 * vn * nz;
+        if (-vn > 80) onBounce?.(-vn);
+      }
+    }
+    // The edge of the mat: a soft bounce, as if it had a lip.
+    for (const [axis, lim, comp] of [['x', MAT_W / 2 - BALL_R, 'x'], ['z', MAT_D / 2 - BALL_R, 'y']]) {
+      if (Math.abs(pos[axis]) > lim) {
+        pos[axis] = Math.sign(pos[axis]) * lim;
+        if (bounce && Math.sign(vel[comp]) === Math.sign(pos[axis])) {
+          if (Math.abs(vel[comp]) > 80) onBounce?.(Math.abs(vel[comp]));
+          vel[comp] *= -0.5;
+        }
+      }
+    }
+  }
+
+  // Arrow keys push relative to the screen, not the mat, so "up" always rolls away.
+  function screenDir(dx, dz) {
+    const yaw = cam.yaw;
+    const right = [Math.cos(yaw), -Math.sin(yaw)];
+    const away = [-Math.sin(yaw), -Math.cos(yaw)];
+    return [right[0] * dx + away[0] * -dz, right[1] * dx + away[1] * -dz];
+  }
+
+  function stepPhysics(dt) {
+    let kx = 0, kz = 0;
+    if (keys.has('ArrowRight')) kx += 1;
+    if (keys.has('ArrowLeft')) kx -= 1;
+    if (keys.has('ArrowDown')) kz += 1;
+    if (keys.has('ArrowUp')) kz -= 1;
+
+    if (dragPoint) {
+      // The ball follows the pointer; its velocity is real, so it can still bounce.
+      vel.set((dragPoint.x - pos.x) / dt, (dragPoint.z - pos.z) / dt).clampLength(0, 2500);
+    } else if (kx || kz) {
+      target = null;
+      parkedId = null;
+      const [ax, az] = screenDir(kx, kz);
+      const n = Math.hypot(ax, az);
+      vel.x += (ax / n) * 1100 * dt;
+      vel.y += (az / n) * 1100 * dt;
+    } else if (target) {
+      const dx = target.x - pos.x, dz = target.z - pos.z;
+      const dist = Math.hypot(dx, dz);
+      // Give up on a point the ball can't reach (something in the way).
+      if ((dist < 3 && vel.length() < 25) || performance.now() - targetSince > 5000) {
+        if (dist < 3) pos.set(target.x, BALL_R, target.z);
+        target = null;
+        vel.set(0, 0);
+      } else {
+        const want = new THREE.Vector2(dx * 4, dz * 4).clampLength(0, 700);
+        vel.x += (want.x - vel.x) * Math.min(1, 6 * dt);
+        vel.y += (want.y - vel.y) * Math.min(1, 6 * dt);
+      }
+    }
+    if (!target && !dragPoint && !(kx || kz)) {
+      vel.multiplyScalar(Math.exp(-1.1 * dt)); // felt on paper
+      if (vel.length() < 6) vel.set(0, 0);
+    }
+    vel.clampLength(0, dragPoint ? 2500 : 1400);
+
+    const before = pos.clone();
+    pos.x += vel.x * dt;
+    pos.z += vel.y * dt;
+    resolve(!dragPoint);
+    roll(pos.clone().sub(before));
+    speedNow = vel.length();
+  }
+
+  // Paused or reduced motion: nothing rolls on its own; the ball goes straight
+  // to wherever it is sent.
+  function stepInstant() {
+    const before = pos.clone();
+    if (dragPoint) pos.set(dragPoint.x, BALL_R, dragPoint.z);
+    else if (target) pos.copy(target);
+    target = null;
+    vel.set(0, 0);
+    resolve(false);
+    roll(pos.clone().sub(before));
+    speedNow = 0;
+  }
+
+  function roll(step) {
+    const dist = Math.hypot(step.x, step.z);
+    ball.position.copy(pos);
+    if (dist < 0.01) return;
+    ball.rotateOnWorldAxis(new THREE.Vector3(step.z, 0, -step.x).normalize(), dist / BALL_R);
+    sinceDot += dist;
+    if (sinceDot > 22) {
+      sinceDot = 0;
+      trail.push(new THREE.Vector3(pos.x, 0, pos.z));
+      if (trail.length > 60) trail.shift();
+      updateTrail();
+    }
+  }
+
+  const m4 = new THREE.Matrix4();
+  function updateTrail() {
+    trail.forEach((p, i) => trailDots.setMatrixAt(i, m4.makeTranslation(p.x, 0, p.z)));
+    trailDots.count = trail.length;
+    trailDots.instanceMatrix.needsUpdate = true;
+  }
+
+  // Which station's card is open: the one the ball was sent to, or one it has
+  // rolled into and slowed down at.
+  function updateActive() {
+    if (parkedId) {
+      active = at(parkedId);
+      const f = frontOf(active);
+      if (!target && Math.hypot(f.x - pos.x, f.z - pos.z) > active.r) parkedId = null;
+      return;
+    }
+    const near = STATIONS.find((s) => Math.hypot(s.x - pos.x, s.z - pos.z) < s.r * 1.2);
+    if (near && speedNow < 260) active = near;
+    else if (active && Math.hypot(active.x - pos.x, active.z - pos.z) > active.r * 1.35) active = null;
+  }
+
+  // The mock-up's opening moment: the ball has rolled from the start mark to the
   // foot scanner, leaving its trail.
   if (mode === 'home') {
-    park('foot');
-    const curve = new THREE.CatmullRomCurve3([start, new THREE.Vector3(10, BALL_R, 150), new THREE.Vector3(-90, BALL_R, 200), target.clone()]);
-    for (let i = 0; i < 46; i++) history.push(curve.getPoint(i / 46));
-    pos.copy(target);
+    const f = frontOf(at('foot'));
+    const curve = new THREE.CatmullRomCurve3([START, new THREE.Vector3(10, BALL_R, 150), new THREE.Vector3(-90, BALL_R, 200), f]);
+    for (let i = 0; i < 46; i++) trail.push(curve.getPoint(i / 46).setY(0));
+    pos.copy(f);
+    parkedId = 'foot';
+    active = at('foot');
   } else {
-    // In the case study only the object stays on the mat; the ball sits behind
-    // it as a scale reference.
-    park('foot');
-    target.set(active.x + 150, BALL_R, active.z - 110);
-    pos.copy(target);
+    // In the case study only the object stays on the mat; the ball is where the
+    // dive left it, out of frame.
+    pos.copy(caseSpot(at('foot')));
+    active = at('foot');
     for (const id in groups) if (id !== 'foot') groups[id].visible = false;
   }
   ball.position.copy(pos);
   ball.rotation.set(0.6, 0.4, 0.2);
-  const m4 = new THREE.Matrix4();
-  history.forEach((p, i) => trailDots.setMatrixAt(i, m4.makeTranslation(p.x, 0, p.z)));
-  trailDots.count = history.length;
-  trailDots.instanceMatrix.needsUpdate = true;
+  updateTrail();
 
-  // ---- Camera ------------------------------------------------------------------------
-  const look = new THREE.Vector3();
-  let zoom = 1;
-  function frame() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setSize(w, h, false);
-    const aspect = w / h;
-    let half;
-    if (mode === 'home') {
-      // Fit the mat: wide screens see all of it; phones see the middle and roll around.
-      half = aspect > 1 ? 500 : 560;
-      look.set(aspect > 1 ? 0 : -150, 0, aspect > 1 ? -110 : 60);
-    } else {
-      half = aspect > 1 ? 150 : 135;
-      const s = at('foot');
-      look.set(s.x + (aspect > 1 ? 0 : 0), 12, s.z);
-    }
-    camera.top = half;
-    camera.bottom = -half;
-    camera.left = -half * aspect;
-    camera.right = half * aspect;
-    camera.updateProjectionMatrix();
+  // ---- Camera, and the dive into a project ----------------------------------------------
+  // The dive runs from the mat's framing (0) to exactly the case study's opening
+  // framing (1), so the page change at the end lands on the same picture.
+  let diveP = 0;
+  let diveFrom = null;
+  let divePath = null;
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const sunk = (id) => diveP > 0.15 && id !== 'foot';
+  const cam = { yaw: 0 };
+
+  function framing(which, aspect) {
+    const wide = aspect > 1;
+    if (which === 'home')
+      return { look: new THREE.Vector3(wide ? 0 : -150, 0, wide ? -110 : 60), half: wide ? 500 : 560, yaw: 0.62, pitch: 0.82, fx: 0.5, fy: 0.5 };
+    const s = at('foot');
+    const look = new THREE.Vector3(s.x, 12, s.z);
+    if (mode === 'case') return { look, half: wide ? 150 : 135, yaw: 0.85, pitch: 0.5, fx: 0.5, fy: 0.5 };
+    // From the home page: where case.html puts the object. Desktop: the middle of
+    // the right 60%. Phone: the middle of the top 52%, at the same size.
+    return wide
+      ? { look, half: 150, yaw: 0.85, pitch: 0.5, fx: 0.7, fy: 0.5 }
+      : { look, half: 135 / 0.52, yaw: 0.85, pitch: 0.5, fx: 0.5, fy: 0.26 };
   }
-  frame();
-  // A resize clears the canvas, so a still has to be drawn again.
-  addEventListener('resize', () => {
-    frame();
-    if (still) loop(performance.now());
-  });
 
-  let paused = still;
-  let t0 = performance.now();
-  let t = 0;
-  const yaw0 = mode === 'home' ? 0.62 : 0.85;
-  const pitch = mode === 'home' ? 0.82 : 0.5;
-
-  function place3(time) {
+  function placeCamera(time) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const aspect = w / h;
+    const a = framing('home', aspect);
+    const b = framing(mode === 'case' ? 'case' : 'dive', aspect);
+    const p = mode === 'case' ? 1 : ease(diveP);
+    const L = THREE.MathUtils.lerp;
+    const half = Math.exp(L(Math.log(a.half), Math.log(b.half), p));
+    const fx = L(a.fx, b.fx, p), fy = L(a.fy, b.fy, p);
+    const look = a.look.clone().lerp(b.look, p);
+    const pitch = L(a.pitch, b.pitch, p);
     // A very slow drift so the world never looks frozen: about 6 degrees over 40 s.
-    const yaw = yaw0 + Math.sin(time / 6400) * 0.05;
+    const yaw = L(a.yaw, b.yaw, p) + Math.sin(time / 6400) * 0.05 * (1 - p);
+    cam.yaw = yaw;
+
+    camera.left = -2 * half * aspect * fx;
+    camera.right = camera.left + 2 * half * aspect;
+    camera.top = 2 * half * fy;
+    camera.bottom = camera.top - 2 * half;
     const r = 2500;
     camera.position.set(
       look.x + r * Math.cos(pitch) * Math.sin(yaw),
@@ -351,48 +547,67 @@ async function build(canvas, { mode = 'home', still = false, onFrame } = {}) {
       look.z + r * Math.cos(pitch) * Math.cos(yaw)
     );
     camera.lookAt(look);
-    camera.zoom = zoom;
     camera.updateProjectionMatrix();
+  }
 
-    if (mode === 'case') calibG.rotation.y = 0.35 + Math.sin(time / 9000) * 0.12;
+  function frame() {
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  }
+  frame();
+  // A resize clears the canvas, so a still has to be drawn again.
+  addEventListener('resize', () => {
+    frame();
+    kick();
+  });
 
-    // Roll toward the target. The ball turns about the axis perpendicular to its travel.
-    // With motion paused (or reduced) the ball jumps instead of rolling.
-    const d = target.clone().sub(pos);
-    if ((paused || still) && d.length() > 0.5) {
-      pos.copy(target);
-      ball.position.copy(pos);
-    } else if (d.length() > 0.5) {
-      const step = d.clampLength(0, 4);
-      pos.add(step);
-      const axis = new THREE.Vector3(step.z, 0, -step.x).normalize();
-      ball.rotateOnWorldAxis(axis, step.length() / BALL_R);
-      ball.position.copy(pos);
+  let paused = still;
+  let t0 = performance.now();
+  let t = 0;
+
+  function update(time, dt) {
+    if (diveP > 0 && mode === 'home') {
+      // Everything but the chosen object sinks into the mat, and the ball rolls
+      // aside to where the case study keeps it.
+      const sink = ease(THREE.MathUtils.clamp((diveP - 0.05) / 0.55, 0, 1)) * 140;
+      for (const id in groups) if (id !== 'foot') groups[id].position.y = -sink;
+      const before = pos.clone();
+      divePath ??= asidePath(diveFrom, at('foot'));
+      pos.copy(divePath.getPoint(ease(THREE.MathUtils.clamp(diveP / 0.8, 0, 1))));
+      roll(pos.clone().sub(before));
+    } else if (mode === 'home') {
+      if (!paused && !still) stepPhysics(dt);
+      else stepInstant();
+      updateActive();
     }
+    if (mode === 'case') calibG.rotation.y = 0.35 + Math.sin(time / 9000) * 0.12;
+    placeCamera(time);
 
-    ring.visible = !!active && mode === 'home';
+    ring.visible = !!active && mode === 'home' && diveP < 0.2;
     if (active) {
       const pulse = 1 + Math.sin(time / 700) * 0.02;
       ring.position.set(active.x, 0.6, active.z);
       ring.scale.setScalar(active.r * pulse);
     }
+    onRoll?.(speedNow);
   }
 
   function project(v) {
     const p = v.clone().project(camera);
-    return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight };
+    return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
   }
 
-  // Anchors for the HTML labels that sit over the scene.
+  // Anchors for the HTML that sits over the scene.
   function anchors() {
     const out = {};
     for (const s of STATIONS) {
-      const g = groups[s.id];
-      const box = new THREE.Box3().setFromObject(g);
-      out[s.id] = project(new THREE.Vector3(s.x, box.max.y + 14, s.z));
+      const box = new THREE.Box3().setFromObject(groups[s.id]);
+      out[s.id] = project(new THREE.Vector3(s.x, Math.max(box.max.y, 0) + 14, s.z));
     }
-    out.ball = project(pos.clone().add(new THREE.Vector3(0, BALL_R + 10, 0)));
+    const c = project(pos);
+    const edge = project(pos.clone().add(new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)).multiplyScalar(BALL_R)));
+    out.ball = { x: c.x, y: c.y, r: Math.hypot(edge.x - c.x, edge.y - c.y) };
     out.active = active?.id;
+    out.dive = diveP;
     out.ballMm = { x: Math.round(pos.x + MAT_W / 2), y: Math.round(pos.z + MAT_D / 2) };
     if (mode === 'case') {
       const loc = (x, y, z) => project(calibG.localToWorld(new THREE.Vector3(x, y, z)));
@@ -406,40 +621,130 @@ async function build(canvas, { mode = 'home', still = false, onFrame } = {}) {
     return out;
   }
 
-  function loop(now) {
-    if (!paused) t += now - t0;
+  function draw(now) {
+    const dt = Math.min((now - t0) / 1000, 1 / 30);
     t0 = now;
-    place3(t);
+    if (!paused) t += dt * 1000;
+    update(t, dt);
     renderer.render(scene, camera);
     onFrame?.(anchors());
-    if (!still) requestAnimationFrame(loop);
+  }
+  function loop(now) {
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+  // Reduced motion draws only when something changes.
+  function kick() {
+    if (still && ready) draw(performance.now());
   }
   ready = true;
-  if (still) {
-    // Settle the shadow map, then draw one frame.
-    place3(0);
-    renderer.render(scene, camera);
-    loop(performance.now());
-  } else requestAnimationFrame(loop);
+  if (still) draw(performance.now());
+  else requestAnimationFrame(loop);
 
-  // Keyboard and click-to-roll: enough to feel how browsing would work.
+  // ---- Input -----------------------------------------------------------------------------
   const raycaster = new THREE.Raycaster();
-  canvas.addEventListener('pointerdown', (e) => {
-    // The case study's ball is a scale reference, not a cursor.
-    if (mode === 'case') return;
+  function matPoint(clientX, clientY) {
     const r = canvas.getBoundingClientRect();
-    raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hit = raycaster.intersectObject(mat)[0];
-    if (!hit) return;
-    target.set(hit.point.x, BALL_R, hit.point.z);
-    active = STATIONS.find((s) => Math.hypot(s.x - hit.point.x, s.z - hit.point.z) < s.r) || null;
-    if (active) park(active.id);
-  });
+    raycaster.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
+    const hit = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    return hit && { x: clampX(hit.x), z: clampZ(hit.z) };
+  }
+
+  if (mode === 'home') {
+    // A tap or click on the mat (not a drag or a scroll) rolls the ball there.
+    let down = null;
+    canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener('pointerup', (e) => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || diveP) return;
+      down = null;
+      const p = matPoint(e.clientX, e.clientY);
+      if (p) rollTo(p.x, p.z);
+    });
+  }
+
+  /** Makes `el` (an element the page keeps over the ball) the handle for dragging
+   *  and flicking it. It needs touch-action: none so a phone doesn't scroll instead. */
+  function attachGrab(el, onGrab) {
+    let samples = [];
+    let id = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (diveP) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      id = e.pointerId;
+      target = null;
+      parkedId = null;
+      samples = [];
+      onGrab?.();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const p = matPoint(e.clientX, e.clientY);
+      if (!p) return;
+      dragPoint = p;
+      samples.push({ ...p, t: performance.now() });
+      if (samples.length > 5) samples.shift();
+      kick();
+    });
+    const release = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      dragPoint = null;
+      // The flick: the pointer's speed over its last few moves.
+      const a = samples[0], b = samples.at(-1);
+      if (a && b && b !== a && !paused && !still) {
+        const s = Math.max((b.t - a.t) / 1000, 0.016);
+        vel.set((b.x - a.x) / s, (b.z - a.z) / s).clampLength(0, 1400);
+      } else vel.set(0, 0);
+      kick();
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+  }
 
   return {
     park,
+    reset,
+    attachGrab,
     setPaused(p) {
       paused = p;
+      if (p) vel.set(0, 0);
+    },
+    /** Arrow keys. Rolling holds a key down; paused, each press nudges 40 mm. */
+    key(code, down) {
+      if (diveP) return;
+      if (paused || still) {
+        if (!down) return;
+        const dirs = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+        const [dx, dz] = screenDir(...dirs[code]);
+        const n = Math.hypot(dx, dz);
+        target = new THREE.Vector3(clampX(pos.x + (dx / n) * 40), BALL_R, clampZ(pos.z + (dz / n) * 40));
+        parkedId = null;
+        kick();
+      } else if (down) keys.add(code);
+      else keys.delete(code);
+    },
+    /** Shows the dive at a fixed point, 0 to 1 (for the stills). */
+    setDive(p) {
+      diveFrom ??= pos.clone();
+      diveP = p;
+      kick();
+    },
+    /** Runs the dive into the foot scanner, then resolves. */
+    diveTo() {
+      diveFrom = pos.clone();
+      divePath = null;
+      keys.clear();
+      dragPoint = null;
+      return new Promise((done) => {
+        const t1 = performance.now();
+        const step = (now) => {
+          diveP = Math.min(1, (now - t1) / 1400);
+          if (diveP < 1) requestAnimationFrame(step);
+          else setTimeout(done, 120);
+        };
+        requestAnimationFrame(step);
+      });
     },
     get active() {
       return active;

@@ -8,19 +8,28 @@ measures against, at true scale (1 unit = 1 mm). Each part of the site is an obj
 standing on its own printed station: the real calibration object for the foot
 scanner, a stair of slabs for the build log (one per published entry), a gyroid for
 mathematics, a length of net for tennis, a knight for chess and a small network for
-machine learning. You browse by rolling a tennis ball (real size, 67 mm) to a
-station; its card opens with the status, a line and the way in. Opening a project
-brings the camera down onto that object, which stays in view beside the text with
-its features and measured dimensions labelled.
+machine learning. You browse by rolling a tennis ball (real size, 67 mm): push it
+with the arrow keys, drag and flick it with a mouse or a finger, or click a spot
+and it rolls there. It slows down on the paper and bounces off the objects and the
+mat's edge. When it comes to rest at a station, that station's card opens with the
+status, a line and the way in. Opening the foot scanner is one camera move: the
+other objects sink into the mat, the ball rolls aside out of frame, the camera comes
+down onto the calibration object, and the case study's panel slides in. The move
+ends on exactly the case study's opening picture, so the page change doesn't show.
 
 ## Files
 
 - `home.html`, `case.html`: the two pages. Open them through a local server from
   the repo root (they import three.js from `node_modules` and assets from `public/`).
-- `world.js`: the three.js scene shared by both.
+- `world.js`: the three.js scene shared by both, with the ball's physics and the dive.
+- `sound.js`: the ball's synthesised roll and bounce.
 - `c.css`: styles, on the site's existing colour tokens.
 - `shoot.mjs`: `node mockups/direction-c/shoot.mjs` serves the repo and writes
-  `screens/*.png` at 1440 and 390 wide.
+  `screens/*.png` at 1440 and 390 wide (`?still` freezes a frame, `&dive=0.7`
+  shows the dive at that point, `&help` opens the controls panel, `?nogl` is the
+  no-3D page). Pass names to re-shoot only some: `... shoot.mjs case-desktop`.
+- `check.mjs`: drives the controls in a browser (keys, a flick, Back to start, Tab,
+  Pause, the dive and Esc) and reports pass or fail.
 
 ## Where the ideas came from
 
@@ -33,6 +42,13 @@ its features and measured dimensions labelled.
 - **Brandon's own work**: the mat with its border markers and 100 mm check bar, the
   calibration object (the real STL), the title block from the site's first
   drawing-sheet design, optic yellow for the ball.
+
+## After comparing with the references (5 Dec)
+
+Both references are made for play and wandering; Bruno's adds help and reset tools
+to make up for it. Brandon agreed to keep fixed stations (so a reader finds the work
+in seconds) and add, on top: free rolling and flicking; the dive shown as frames;
+a Controls panel and Back to start; and a quiet roll-and-bounce sound, off by default.
 
 ## Rules it keeps
 
@@ -48,18 +64,36 @@ its features and measured dimensions labelled.
   motion (and `?still`) draws one still frame. The pins over the objects are real
   buttons, so Tab walks station to station and rolls the ball there.
 - **Motion**: the camera drifts about 6° over 40 s and the station ring breathes, so
-  nothing looks frozen; one Pause motion switch stops it all. No sound.
+  nothing looks frozen; one Pause motion switch stops it all. Paused or with reduced
+  motion, nothing rolls: the ball goes straight to where it's sent (arrow keys step
+  it 40 mm), dragging still places it, and opening a project skips the dive.
+- **Sound**: off until the reader turns it on (remembered). Then a soft roll that
+  follows the ball's speed and a dull knock on bounces, both quiet; no audio context
+  exists until that first click.
+- **Phones**: a swipe on the mat scrolls the page to the list as usual; only the
+  ball itself takes the drag (its handle has its own `touch-action`).
 - **Contrast**: text never sits on the scene directly. It is on dark panels
   (frost on near-black) or printed in ink on the paper mat. axe finds 0 violations
   on all three states at both widths, but axe can't see through the canvas, so the
   panels are what guarantee it.
+
+## Checked
+
+`check.mjs`: 12 of 12 pass in software-rendered Chromium. It found the header's
+buttons and the station pins couldn't be clicked (`all: unset` made them inherit
+`pointer-events: none` from their overlay); fixed.
 
 ## Not checked
 
 - Real GPU rendering, frame rate and load weight: these screenshots use software
   WebGL, which the live site refuses on purpose. The 834 KB STL and three.js would
   need the site's lazy-load-on-interaction treatment.
-- Safari and touch: dragging the ball on a phone, and the bottom sheet's
-  horizontal chip row.
+- Safari and touch: flicking the ball with a finger, the swipe-to-scroll split,
+  and the bottom sheet's horizontal chip row. Only a real iPhone (or the iOS
+  Simulator) shows these.
+- How the roll and bounce feel at a real 60 fps, and how the sound sounds: the
+  cloud machine has no GPU and no speakers.
+- The dive is a single camera move here; the case study doesn't yet play its labels
+  in on arrival, or reverse the dive on the way back.
 - The case study's phase strip highlights phases 0 and 1 as the published case
   study says; that table is out of date (NEXT.md: phases 2 and 3 are built).

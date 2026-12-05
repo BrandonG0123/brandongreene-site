@@ -27,14 +27,23 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://localhost:${server.address().port}/mockups/direction-c/`;
 
-const shots = [
-  ['home-desktop', 'home.html?still', { width: 1440, height: 900 }],
-  ['home-desktop-list', 'home.html?nogl', { width: 1440, height: 900 }, true],
-  ['case-desktop', 'case.html?still', { width: 1440, height: 900 }],
-  ['home-phone', 'home.html?still', { width: 390, height: 844 }],
-  ['case-phone', 'case.html?still', { width: 390, height: 844 }, true],
+const D = { width: 1440, height: 900 };
+const P = { width: 390, height: 844 };
+const only = process.argv[2]?.split(',');
+const shots0 = [
+  ['home-desktop', 'home.html?still', D],
+  ['home-desktop-list', 'home.html?nogl', D, true],
+  ['home-desktop-controls', 'home.html?still&help', D],
+  ['dive-desktop-1', 'home.html?still&dive=0.35', D],
+  ['dive-desktop-2', 'home.html?still&dive=0.7', D],
+  ['dive-desktop-3', 'home.html?still&dive=1', D],
+  ['case-desktop', 'case.html?still', D],
+  ['home-phone', 'home.html?still', P],
+  ['dive-phone', 'home.html?still&dive=0.7', P],
+  ['case-phone', 'case.html?still', P, true],
 ];
 
+const shots = only ? shots0.filter(([n]) => only.includes(n)) : shots0;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const [name, url, viewport, full] of shots) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
@@ -47,5 +56,16 @@ for (const [name, url, viewport, full] of shots) {
   console.log('shot', name);
   await page.close();
 }
+
+// The dive as one strip: the mat, three frames of the camera going down, and the
+// case study it lands on.
+const strip = ['home-desktop', 'dive-desktop-1', 'dive-desktop-2', 'dive-desktop-3', 'case-desktop'];
+const page = await browser.newPage({ viewport: { width: 2000, height: 300 }, deviceScaleFactor: 2 });
+await page.setContent(`<body style="margin:0;background:#05060a;display:flex;gap:10px;padding:10px">${strip
+  .map((n) => `<img src="${base}screens/${n}.png" style="width:388px;border-radius:6px">`)
+  .join('')}</body>`);
+await page.waitForLoadState('networkidle');
+await page.screenshot({ path: join(here, 'screens', 'dive-strip.png'), fullPage: true });
+console.log('shot dive-strip');
 await browser.close();
 server.close();

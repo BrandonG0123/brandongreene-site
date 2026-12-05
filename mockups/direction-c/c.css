@@ -47,7 +47,8 @@ a { color: var(--ice); }
   padding: 1.1rem 1.75rem;
   pointer-events: none;
 }
-.top > * { pointer-events: auto; }
+/* [class] outranks the buttons' all: unset, which would otherwise inherit none. */
+.top > *, .top > [class] { pointer-events: auto; }
 .mark {
   padding: 0.6rem 1rem 0.6rem 0.8rem; border-radius: 99px; background: var(--panel); border: 1px solid var(--hairline);
   font: 800 1rem/1 var(--display); letter-spacing: -0.01em; color: var(--frost); text-decoration: none;
@@ -76,7 +77,7 @@ html:not(.world-on) .seg, html:not(.world-on) .pause { display: none; }
 .world-on .world { display: block; }
 .world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
-.layer > * { pointer-events: auto; }
+.layer > *, .layer > [class] { pointer-events: auto; }
 
 /* Pins: the real, focusable navigation. Each one names a station; focusing one
    rolls the ball there. */
@@ -90,7 +91,7 @@ html:not(.world-on) .seg, html:not(.world-on) .pause { display: none; }
 }
 .pin b { font-weight: 500; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--frost); color: var(--void); font-size: 0.62rem; }
 .pin::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 6px; background: var(--frost); }
-.pin--under-card { opacity: 0; pointer-events: none; }
+.layer > .pin--under-card { pointer-events: none; }
 
 /* The card for the station the ball is parked at. */
 .card {
@@ -131,9 +132,71 @@ html:not(.world-on) .seg, html:not(.world-on) .pause { display: none; }
 .keys kbd { font: 500 0.7rem/1 var(--mono); padding: 0.22rem 0.4rem; border-radius: 0.3rem; border: 1px solid var(--rule); color: var(--frost); }
 
 .readout {
-  position: absolute; right: 1.75rem; bottom: 1.75rem; display: flex; gap: 1.25rem; align-items: center;
+  display: flex; gap: 1.25rem; align-items: center;
   padding: 0.7rem 1rem; border-radius: 0.8rem; background: var(--panel); border: 1px solid var(--hairline);
 }
+
+/* Bottom right on wide screens: where the ball is, and the two ways out of being lost. */
+.dock { position: absolute; right: 1.75rem; bottom: 1.75rem; }
+.tools { display: flex; gap: 0.5rem; align-items: stretch; justify-content: flex-end; }
+.tool {
+  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 0.95rem; border-radius: 99px; background: var(--panel); border: 1px solid var(--hairline);
+  font: 500 0.72rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--frost); text-decoration: none;
+}
+.tool:hover { border-color: var(--rule); }
+.tool:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+.tool kbd { font: inherit; font-size: 0.64rem; padding: 0.15rem 0.3rem; border: 1px solid var(--rule); border-radius: 0.3rem; }
+/* The sound switch: a dot that fills when sound is on. */
+.sound::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 1.5px solid currentColor; }
+.sound[aria-pressed='true']::before { background: var(--ball); border-color: var(--ball); }
+.phone-only { display: none; }
+
+/* The handle over the ball. Its own touch-action, so dragging it on a phone moves
+   the ball while a swipe anywhere else still scrolls the page. */
+.grab {
+  position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
+  touch-action: none; cursor: grab;
+}
+.grab:active { cursor: grabbing; }
+.grab-hint {
+  position: absolute; left: calc(100% + 0.2rem); top: 50%; transform: translateY(-50%); white-space: nowrap;
+  padding: 0.3rem 0.55rem; border-radius: 99px; background: var(--void); color: var(--ball);
+  font-size: 0.66rem; pointer-events: none;
+}
+
+/* The controls panel. */
+.help {
+  width: min(46rem, calc(100vw - 2rem)); padding: 1.5rem 1.6rem 1.4rem; border-radius: 1.1rem;
+  background: var(--surface); color: var(--frost); border: 1px solid var(--rule);
+  box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.5);
+}
+.help::backdrop { background: rgb(5 6 10 / 0.55); }
+.help__head, .help__foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.help h2 { font: 500 1.3rem/1.2 var(--display); margin: 0; }
+.help__cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin: 1.3rem 0 1rem; }
+.help h3 { margin: 0 0 0.7rem; font-weight: 500; }
+.help dl { margin: 0; display: grid; gap: 0.25rem; }
+.help dt { font-weight: 700; }
+.help dt kbd { font: 500 0.7rem/1 var(--mono); padding: 0.22rem 0.4rem; margin-right: 0.2rem; border-radius: 0.3rem; border: 1px solid var(--rule); }
+.help dd { margin: 0 0 0.6rem; color: var(--mist); font-size: 0.95rem; }
+.help > p { font-size: 0.92rem; margin: 0 0 1.1rem; }
+.help__foot { justify-content: flex-start; }
+
+/* The dive. --dive runs 0 to 1 as the camera goes down into a project: the mat's
+   interface fades in the first quarter, then the case study's panel slides in
+   over the last half, where case.html will put it. */
+.diving .layer > *, .diving .layer > [class] { pointer-events: none; }
+.dive-panel {
+  --k: clamp(0, (var(--dive, 0) - 0.5) * 2, 1);
+  position: absolute; left: 0; top: 0; bottom: 0; width: 40%; min-width: 28rem;
+  padding: 5.85rem 2.5rem 2rem; background: #07080d; border-right: 1px solid var(--hairline);
+  transform: translateX(calc((1 - var(--k)) * -100%)); visibility: hidden;
+}
+.dive-on .dive-panel { visibility: visible; }
+.dive-panel .crumb { display: block; margin-bottom: 1.6rem; }
+.dive-panel h2 { font: 800 2.35rem/1.08 var(--display); letter-spacing: -0.02em; margin: 0.8rem 0 1rem; }
+.dive-panel p { font-size: 1.2rem; line-height: 1.5; margin: 0; max-width: 33rem; }
 .readout span b { color: var(--frost); font-weight: 500; }
 .scroll-cue { position: absolute; left: 50%; bottom: 1.75rem; transform: translateX(-50%); padding: 0.7rem 1rem; border-radius: 99px; background: var(--panel); border: 1px solid var(--hairline); }
 
@@ -172,10 +235,26 @@ footer.foot p { margin: 0; }
   .pin { font-size: 0.62rem; padding: 0.22rem 0.5rem 0.22rem 0.25rem; }
   .pin b { width: 1.1rem; height: 1.1rem; }
   .pin span { display: none; }
+  .wide-only { display: none; }
+  .phone-only { display: inline-flex; }
+  .dock { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .tools { justify-content: flex-end; }
+  .tool { padding: 0.55rem 0.75rem; font-size: 0.66rem; }
   .sheet {
-    display: block; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.75rem;
+    display: block;
     padding: 0.9rem 1rem 1rem; border-radius: 1.1rem; background: var(--panel); border: 1px solid var(--rule);
   }
+  .help__cols { grid-template-columns: 1fr; gap: 0.6rem; margin: 1rem 0 0.4rem; }
+  .help { padding: 1.2rem; max-height: calc(100svh - 2rem); overflow: auto; }
+  /* On a phone the case study's text sits under the object, so it rises from below. */
+  .dive-panel {
+    top: 52%; width: auto; min-width: 0; right: 0; padding: 1.25rem 1.1rem;
+    border-right: 0; background: var(--void);
+    transform: translateY(calc((1 - var(--k)) * 100%));
+  }
+  .dive-panel .crumb { display: none; }
+  .dive-panel h2 { font-size: 1.55rem; margin: 0.6rem 0; }
+  .dive-panel p { font-size: 1.02rem; }
   .sheet .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   .sheet h2 { font: 500 1.05rem/1.2 var(--display); margin: 0.4rem 0 0.15rem; }
   .sheet .open { padding: 0.75rem 1rem; }
