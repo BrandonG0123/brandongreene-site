@@ -573,7 +573,9 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
       const before = pos.clone();
       divePath ??= asidePath(diveFrom, at('foot'));
       pos.copy(divePath.getPoint(ease(THREE.MathUtils.clamp(diveP / 0.8, 0, 1))));
-      roll(pos.clone().sub(before));
+      const step = pos.clone().sub(before);
+      roll(step);
+      speedNow = dt ? step.length() / dt : 0; // the roll sound follows the ball aside
     } else if (mode === 'home') {
       if (!paused && !still) stepPhysics(dt);
       else stepInstant();
@@ -692,7 +694,8 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
       dragPoint = null;
       // The flick: the pointer's speed over its last few moves.
       const a = samples[0], b = samples.at(-1);
-      if (a && b && b !== a && !paused && !still) {
+      // Held still before letting go: that's placing the ball, not flicking it.
+      if (a && b && b !== a && !paused && !still && performance.now() - b.t < 80) {
         const s = Math.max((b.t - a.t) / 1000, 0.016);
         vel.set((b.x - a.x) / s, (b.z - a.z) / s).clampLength(0, 1400);
       } else vel.set(0, 0);
@@ -708,10 +711,14 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
     attachGrab,
     setPaused(p) {
       paused = p;
-      if (p) vel.set(0, 0);
+      if (p) {
+        vel.set(0, 0);
+        keys.clear(); // a key held through the pause must not roll the ball afterwards
+      }
     },
     /** Arrow keys. Rolling holds a key down; paused, each press nudges 40 mm. */
     key(code, down) {
+      if (!down) keys.delete(code); // always, so a key can't stay stuck down
       if (diveP) return;
       if (paused || still) {
         if (!down) return;
@@ -722,7 +729,6 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
         parkedId = null;
         kick();
       } else if (down) keys.add(code);
-      else keys.delete(code);
     },
     /** Shows the dive at a fixed point, 0 to 1 (for the stills). */
     setDive(p) {
@@ -734,6 +740,7 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
     diveTo() {
       diveFrom = pos.clone();
       divePath = null;
+      vel.set(0, 0);
       keys.clear();
       dragPoint = null;
       return new Promise((done) => {

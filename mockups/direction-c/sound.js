@@ -1,14 +1,28 @@
 // The ball's sound: a soft felt-on-paper roll that follows its speed, and a dull
-// knock when it bounces. Synthesised, quiet, and off until the reader turns it on
-// (the choice is remembered). Nothing is created until then, so a page that never
-// asks for sound never opens an audio context.
+// knock when it bounces. Synthesised, quiet, and off until the reader turns it on.
+// The choice is remembered; a browser only lets audio start after a click or key,
+// so a remembered "on" starts at the reader's first one. Nothing is created before
+// that, so a page that never asks for sound never opens an audio context.
 
 const KEY = 'direction-c-sound';
+
+const stored = () => {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null; // storage blocked: just don't remember
+  }
+};
+const store = (v) => {
+  try {
+    localStorage.setItem(KEY, v);
+  } catch {}
+};
 
 export function createSound() {
   let ctx = null;
   let master, rollGain, rollFilter;
-  let on = false;
+  let on = stored() === 'on';
 
   function start() {
     ctx = new AudioContext();
@@ -44,12 +58,14 @@ export function createSound() {
     /** Called from a click, so the browser allows audio to start. */
     set(value) {
       on = value;
-      localStorage.setItem(KEY, on ? 'on' : 'off');
+      store(on ? 'on' : 'off');
       if (on && !ctx) start();
       if (ctx) (on ? ctx.resume() : ctx.suspend());
     },
-    /** The reader turned sound on before; it still needs a click to start. */
-    wanted: () => localStorage.getItem(KEY) === 'on',
+    /** Call from the reader's first click or key: starts a remembered "on". */
+    unlock() {
+      if (on && !ctx) start();
+    },
     roll(speed) {
       if (!on || !ctx) return;
       const k = Math.min(speed / 1000, 1);

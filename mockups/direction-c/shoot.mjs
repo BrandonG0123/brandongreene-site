@@ -60,12 +60,15 @@ for (const [name, url, viewport, full] of shots) {
 // The dive as one strip: the mat, three frames of the camera going down, and the
 // case study it lands on.
 const strip = ['home-desktop', 'dive-desktop-1', 'dive-desktop-2', 'dive-desktop-3', 'case-desktop'];
-const page = await browser.newPage({ viewport: { width: 2000, height: 300 }, deviceScaleFactor: 2 });
-await page.setContent(`<body style="margin:0;background:#05060a;display:flex;gap:10px;padding:10px">${strip
-  .map((n) => `<img src="${base}screens/${n}.png" style="width:388px;border-radius:6px">`)
-  .join('')}</body>`);
-await page.waitForLoadState('networkidle');
-await page.screenshot({ path: join(here, 'screens', 'dive-strip.png'), fullPage: true });
-console.log('shot dive-strip');
+const stripFiles = await Promise.all(strip.map((n) => readFile(join(here, 'screens', `${n}.png`)).then(() => true, () => false)));
+if ((!only || strip.some((n) => only.includes(n))) && stripFiles.every(Boolean)) {
+  const page = await browser.newPage({ viewport: { width: 2000, height: 300 }, deviceScaleFactor: 2 });
+  await page.setContent(`<body style="margin:0;background:#05060a;display:flex;gap:10px;padding:10px">${strip
+    .map((n) => `<img src="${base}screens/${n}.png" style="width:388px;border-radius:6px">`)
+    .join('')}</body>`);
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: join(here, 'screens', 'dive-strip.png'), fullPage: true });
+  console.log('shot dive-strip');
+}
 await browser.close();
 server.close();

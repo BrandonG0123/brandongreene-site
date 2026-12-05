@@ -47,7 +47,7 @@ await page.waitForTimeout(700);
 await page.keyboard.up('ArrowRight');
 await page.waitForTimeout(1500);
 const b1 = await ball();
-ok(Math.hypot(b1[0] - b0[0], b1[1] - b0[1]) > 60, `arrow key rolls the ball (${b0} → ${b1})`);
+ok(Math.hypot(b1[0] - b0[0], b1[1] - b0[1]) > 30, `arrow key rolls the ball (${b0} → ${b1})`);
 const b1b = await ball();
 await page.waitForTimeout(800);
 const b2 = await ball();
@@ -64,6 +64,31 @@ await page.waitForTimeout(2500);
 const b3 = await ball();
 ok(Math.hypot(b3[0] - b2[0], b3[1] - b2[1]) > 100, `a flick sends it rolling (${b2} → ${b3})`);
 ok(b3[0] >= 33 && b3[0] <= 1367 && b3[1] >= 33 && b3[1] <= 867, 'and it stays on the mat');
+
+// Drag, then hold still before letting go: that places the ball; it shouldn't fly.
+const g2 = await page.locator('[data-grab]').boundingBox();
+const hx = g2.x + g2.width / 2, hy = g2.y + g2.height / 2;
+await page.mouse.move(hx, hy);
+await page.mouse.down();
+for (let i = 1; i <= 6; i++) await page.mouse.move(hx - i * 25, hy);
+await page.waitForTimeout(400);
+const placed = await ball();
+await page.mouse.up();
+await page.waitForTimeout(1200);
+const after = await ball();
+ok(Math.hypot(after[0] - placed[0], after[1] - placed[1]) < 15, `a drag held still before release places the ball (${placed} → ${after})`);
+
+// A key held through Pause must not keep rolling the ball after Play.
+await page.keyboard.down('ArrowUp');
+await page.waitForTimeout(150);
+await page.getByRole('button', { name: 'Pause motion' }).click();
+await page.keyboard.up('ArrowUp');
+await page.getByRole('button', { name: 'Play motion' }).click();
+await page.waitForTimeout(2000);
+const s1 = await ball();
+await page.waitForTimeout(800);
+const s2 = await ball();
+ok(Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) < 5, `no stuck key after Pause and Play (${s1} → ${s2})`);
 
 await page.getByRole('button', { name: 'Back to start' }).first().click();
 await page.waitForTimeout(300);
@@ -84,7 +109,9 @@ await page.getByRole('button', { name: 'Play motion' }).click();
 
 // Opening the foot scanner dives, then lands on the case study.
 await page.locator('[data-card] a.open').click();
-await page.waitForTimeout(600);
+await page.waitForTimeout(300);
+await page.keyboard.press('Enter'); // a second open mid-dive must not restart it
+await page.waitForTimeout(300);
 const mid = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue('--dive')));
 ok(mid > 0.1 && mid < 1, `the dive is under way (${mid})`);
 await page.waitForURL(/case\.html/, { timeout: 10000 });

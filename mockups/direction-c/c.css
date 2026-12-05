@@ -60,7 +60,7 @@ a { color: var(--ice); }
 .top nav a[aria-current] { background: var(--frost); color: var(--void); }
 .top .spacer { flex: 1; }
 /* Without the world there is nothing to switch or pause. */
-html:not(.world-on) .seg, html:not(.world-on) .pause { display: none; }
+html:not(.world-on) .seg, html:not(.world-on) .pause, html:not(.world-on) .sound { display: none; }
 .seg { display: flex; padding: 0.25rem; border-radius: 99px; background: var(--panel); border: 1px solid var(--hairline); }
 .seg button { all: unset; cursor: pointer; padding: 0.32rem 0.85rem; border-radius: 99px; font: 500 0.72rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); }
 .seg button[aria-pressed='true'] { background: var(--ice); color: var(--void); }

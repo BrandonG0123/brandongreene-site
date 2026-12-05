@@ -225,6 +225,7 @@
       // Opening a station. The foot scanner has a case study, so the camera dives
       // into it first, unless motion is paused or reduced.
       function open(id) {
+        if (root.classList.contains('diving')) return; // already on the way
         const c = CARDS[id];
         if (c.dive && !still && !paused) {
           root.classList.add('diving');
@@ -233,7 +234,8 @@
       }
       layer.addEventListener('click', (e) => {
         const a = e.target.closest('a[data-station]');
-        if (!a) return;
+        // Let a new-tab click (middle button, or with a modifier) be an ordinary link.
+        if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         open(a.dataset.station);
       });
@@ -317,6 +319,9 @@
           world.setPaused(paused);
         });
         const soundButtons = document.querySelectorAll('[data-sound]');
+        soundButtons.forEach((o) => o.setAttribute('aria-pressed', String(sound.on)));
+        addEventListener('pointerdown', () => sound.unlock(), { once: true });
+        addEventListener('keydown', () => sound.unlock(), { once: true });
         soundButtons.forEach((b) =>
           b.addEventListener('click', () => {
             sound.set(!sound.on);
@@ -328,6 +333,10 @@
             if (b.dataset.view === 'list') document.getElementById('list').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
           })
         );
+
+        // Back from the case study, a browser may restore this page from its cache
+        // as it was mid-dive; start it fresh instead.
+        addEventListener('pageshow', (e) => e.persisted && location.reload());
 
         // Fixed states for the screenshots.
         if (params.has('dive')) world.setDive(Number(params.get('dive')));

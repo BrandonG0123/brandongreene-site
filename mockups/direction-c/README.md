@@ -79,7 +79,7 @@ a Controls panel and Back to start; and a quiet roll-and-bounce sound, off by de
 
 ## Checked
 
-`check.mjs`: 12 of 12 pass in software-rendered Chromium. It found the header's
+`check.mjs`: 14 of 14 pass in software-rendered Chromium, after the fixes from `/code-review` (medium). axe: 0 violations on the mat, the controls panel, mid-dive, the no-3D page and the case study, at both widths. It found the header's
 buttons and the station pins couldn't be clicked (`all: unset` made them inherit
 `pointer-events: none` from their overlay); fixed.
 
