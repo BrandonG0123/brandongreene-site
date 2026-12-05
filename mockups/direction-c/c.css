@@ -262,8 +262,18 @@ footer.foot p { margin: 0; }
   .chips button { all: unset; flex: none; padding: 0.55rem 0.8rem; border-radius: 99px; border: 1px solid var(--rule); font: 500 0.68rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
   .chips button[aria-pressed='true'] { background: var(--frost); color: var(--void); border-color: var(--frost); }
   .tiles { grid-template-columns: 1fr; }
+  /* Phones: top-level pages are pictures and short labels; the sentences are one
+     tap down, on the page each tile opens. */
+  .list .lede, .tile p { display: none; }
+  .tile a { grid-template-columns: 4.5rem 1fr; }
+  .tile img { width: 4.5rem; height: 4.5rem; }
+  .sheet-empty { margin: 0.2rem 0 0; color: var(--mist); font-size: 0.92rem; }
   .list header { display: block; }
   .list h2 { font-size: 1.6rem; }
 }
 @media (min-width: 701px) { .menu { display: none; } }
 @media (min-width: 701px) and (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* Focus rings. Several controls use all: unset, which also removes the outline;
+   this outranks them (and the case study's own styles), so keyboard focus always shows. */
+:is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }

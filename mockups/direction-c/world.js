@@ -45,7 +45,7 @@ export async function createWorld(canvas, options) {
   }
 }
 
-async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, onBounce } = {}) {
+async function build(canvas, { mode = 'home', still = false, paused: startPaused = false, onFrame, onRoll, onBounce } = {}) {
   await document.fonts.ready;
   await Promise.all([
     document.fonts.load('500 40px "IBM Plex Mono"'),
@@ -238,7 +238,7 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
   // Where the ball has been: a dotted trail pressed into the mat.
   const trailDots = new THREE.InstancedMesh(
     new THREE.CircleGeometry(4, 12).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: '#8a9a2a' }),
+    new THREE.MeshBasicMaterial({ color: '#8a9a2a', transparent: true }),
     60
   );
   trailDots.position.y = 0.4;
@@ -442,11 +442,12 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
     speedNow = 0;
   }
 
-  function roll(step) {
+  function roll(step, leaveTrail = true) {
     const dist = Math.hypot(step.x, step.z);
     ball.position.copy(pos);
     if (dist < 0.01) return;
     ball.rotateOnWorldAxis(new THREE.Vector3(step.z, 0, -step.x).normalize(), dist / BALL_R);
+    if (!leaveTrail) return;
     sinceDot += dist;
     if (sinceDot > 22) {
       sinceDot = 0;
@@ -508,7 +509,10 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
   const cam = { yaw: 0 };
 
   function framing(which, aspect) {
-    const wide = aspect > 1;
+    // On case.html the canvas is only the right-hand column, so its own aspect
+    // says nothing about the layout; ask the page width instead, or the case
+    // study would open at a different size from the dive's last frame.
+    const wide = mode === 'case' ? !matchMedia('(max-width: 700px)').matches : aspect > 1;
     if (which === 'home')
       return { look: new THREE.Vector3(wide ? 0 : -150, 0, wide ? -110 : 60), half: wide ? 500 : 560, yaw: 0.62, pitch: 0.82, fx: 0.5, fy: 0.5 };
     const s = at('foot');
@@ -560,7 +564,7 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
     kick();
   });
 
-  let paused = still;
+  let paused = still || startPaused;
   let t0 = performance.now();
   let t = 0;
 
@@ -574,7 +578,9 @@ async function build(canvas, { mode = 'home', still = false, onFrame, onRoll, on
       divePath ??= asidePath(diveFrom, at('foot'));
       pos.copy(divePath.getPoint(ease(THREE.MathUtils.clamp(diveP / 0.8, 0, 1))));
       const step = pos.clone().sub(before);
-      roll(step);
+      roll(step, false);
+      // The trail fades out with the other objects: the case study has none.
+      trailDots.material.opacity = 1 - THREE.MathUtils.clamp(diveP / 0.6, 0, 1);
       speedNow = dt ? step.length() / dt : 0; // the roll sound follows the ball aside
     } else if (mode === 'home') {
       if (!paused && !still) stepPhysics(dt);

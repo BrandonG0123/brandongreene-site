@@ -16,16 +16,20 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.woff2': 'font/woff2', '.webp': 'image/webp', '.stl': 'model/stl', '.png': 'image/png' };
 
 const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
   try {
+    // Only what the pages load: the mock-up, three.js and the site's public assets.
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (!/^\/(mockups\/direction-c|node_modules\/three|public)\//.test(path)) throw new Error('not served');
     const body = await readFile(join(root, path));
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
     res.end(body);
   } catch {
     res.writeHead(404).end();
   }
-}).listen(0);
-const base = `http://localhost:${server.address().port}/mockups/direction-c/`;
+});
+// Localhost only: never reachable from the network.
+await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+const base = `http://127.0.0.1:${server.address().port}/mockups/direction-c/`;
 
 const D = { width: 1440, height: 900 };
 const P = { width: 390, height: 844 };

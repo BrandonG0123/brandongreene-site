@@ -22,7 +22,7 @@
     .case h1 { font: 800 2.35rem/1.08 var(--display); letter-spacing: -0.02em; margin: 0.8rem 0 1rem; }
     .case .sum { font-size: 1.2rem; line-height: 1.5; margin: 0 0 1.6rem; max-width: 33rem; }
     .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0.3rem 2rem; margin: 0 0 1.4rem; padding: 1rem 0; border-block: 1px solid var(--hairline); }
-    .facts dt { color: var(--mist); }
+    .facts dt { color: var(--mist); margin-bottom: 0.3rem; }
     .facts dd { margin: 0; font-size: 0.95rem; }
     .ai { font-size: 0.92rem; color: var(--mist); border-left: 2px solid var(--ball); padding-left: 0.9rem; margin: 0 0 2rem; max-width: 33rem; }
     .toc { list-style: none; padding: 0; margin: 0 0 2.2rem; counter-reset: s; }
@@ -45,26 +45,30 @@
     .phases ol { list-style: none; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; }
     .phases li { border-top: 2px solid var(--rule); padding-top: 0.45rem; font-size: 0.78rem; line-height: 1.3; color: var(--mist); }
     .phases li b { display: block; font: 500 0.7rem/1 var(--mono); color: var(--frost); margin-bottom: 0.25rem; }
-    .phases li.on { border-top-color: var(--ice); color: var(--frost); }
+    .phases li.first { border-top-color: var(--ice); color: var(--frost); } /* the gate, not a status */
     .caption { position: absolute; right: 2rem; top: 5.6rem; max-width: 24rem; margin: 0; padding: 0.8rem 1rem; border-radius: 0.8rem; background: var(--panel); border: 1px solid var(--hairline); line-height: 1.6; }
     .stage .pause-at { position: absolute; }
 
-    .fold { display: none; }
+    .sections section { margin-bottom: 2.2rem; }
     @media (max-width: 700px) {
       .case { display: block; }
       .stage { position: relative; height: 52svh; }
       .case .text { padding: 1.25rem 1.1rem 2rem; border: 0; }
-      .phases, .caption, .toc, .text > section, .ai-wide { display: none; }
+      .phases, .caption, .toc, .ai-wide { display: none; }
       .crumb { position: absolute; top: 4.1rem; left: 0.75rem; z-index: 5; margin: 0; padding: 0.5rem 0.75rem; border-radius: 99px; background: var(--panel); }
       .case h1 { font-size: 1.55rem; margin: 0.6rem 0 0.6rem; }
       .case .sum { font-size: 1.02rem; margin-bottom: 1rem; }
       .facts { grid-template-columns: repeat(3, auto); gap: 0.2rem 1.2rem; }
       .note { font-size: 0.62rem; padding: 0.25rem 0.45rem; }
       .dim { font-size: 0.62rem; }
-      .fold { display: block; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
-      .fold li { border-bottom: 1px solid var(--hairline); }
-      .fold button { all: unset; display: flex; width: 100%; justify-content: space-between; padding: 0.95rem 0; font-weight: 700; }
-      .fold button::after { content: '+'; font: 500 1.1rem/1 var(--mono); color: var(--ice); }
+      .sections { border-top: 1px solid var(--hairline); }
+      .sections section { margin: 0; border-bottom: 1px solid var(--hairline); }
+      .sections h2 { font: 700 1rem/1.3 var(--body); margin: 0; }
+      .sections h2 button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; width: 100%; justify-content: space-between; gap: 1rem; padding: 0.95rem 0; }
+      .sections h2 button::after { content: '+'; font: 500 1.1rem/1 var(--mono); color: var(--ice); }
+      .sections h2 button[aria-expanded='true']::after { content: '–'; }
+      .sections section > :not(h2) { margin-top: 0; }
+      .sections section > :last-child { margin-bottom: 1.1rem; }
       .ai { margin-bottom: 1.2rem; }
     }
   </style>
@@ -87,17 +91,19 @@
   </header>
 
   <main class="case">
-    <div class="stage" aria-hidden="true">
-      <canvas></canvas>
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas>
       <!-- No GPU or no JS: the existing hologram still of the same object. -->
       <img class="still" src="../../public/models/stills/foot-scanner.webp" alt="">
-      <div class="layer" data-layer></div>
+      <div class="layer" data-layer aria-hidden="true"></div>
       <p class="caption mono muted">The calibration object. It gets 3D printed, measured with calipers, then scanned, so the scanner's error can be checked against a shape whose true dimensions are known.</p>
+      <!-- Phase names only: the published status table is out of date (NEXT.md),
+           so this strip makes no claim about which phases are done. -->
       <div class="phases">
-        <span class="mono muted">Eight phases · Phase 0 gates everything else</span>
-        <ol>
-          <li class="on"><b>0</b>Measurement protocol</li>
-          <li class="on"><b>1</b>Marker mat and capture page</li>
+        <span class="mono muted" id="phases-h">Eight phases · Phase 0 gates everything else</span>
+        <ol aria-labelledby="phases-h">
+          <li class="first"><b>0</b>Measurement protocol</li>
+          <li><b>1</b>Marker mat and capture page</li>
           <li><b>2</b>Reconstruction</li>
           <li><b>3</b>Landmark viewer</li>
           <li><b>4</b>Parametric generator</li>
@@ -114,37 +120,58 @@
       <h1>Foot scanner for custom orthotics</h1>
       <p class="sum">A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
       <dl class="facts mono">
-        <dt>Started</dt><dt>Updated</dt><dt>Work</dt>
-        <dd>11 Sep 2026</dd><dd>25 Sep 2026</dd><dd>Solo</dd>
+        <div><dt>Started</dt><dd>11 Sep 2026</dd></div>
+        <div><dt>Updated</dt><dd>25 Sep 2026</dd></div>
+        <div><dt>Work</dt><dd>Solo</dd></div>
       </dl>
       <p class="ai">Built with Claude Code, which wrote most of the code while I directed it.</p>
 
       <ol class="toc mono" aria-label="On this page">
-        <li><a href="#problem" aria-current="true">The problem</a></li>
-        <li><a href="#">The decision it's built around</a></li>
-        <li><a href="#">How it works</a></li>
-        <li><a href="#">What exists right now</a></li>
-        <li><a href="#">Evidence, and what I can't claim yet</a></li>
-        <li><a href="#">What I got wrong</a></li>
-        <li><a href="#">Scope and safety</a></li>
+        <li><a href="#s1" aria-current="true">The problem</a></li>
+        <li><a href="#s2">The decision it's built around</a></li>
+        <li><a href="#s3">How it works</a></li>
+        <li><a href="#s4">What exists right now</a></li>
+        <li><a href="#s5">Evidence, and what I can't claim yet</a></li>
+        <li><a href="#s6">What I got wrong</a></li>
+        <li><a href="#s7">Scope and safety</a></li>
       </ol>
 
-      <ul class="fold" aria-label="Sections">
-        <li><button type="button" aria-expanded="false">The problem</button></li>
-        <li><button type="button" aria-expanded="false">The decision it's built around</button></li>
-        <li><button type="button" aria-expanded="false">How it works</button></li>
-        <li><button type="button" aria-expanded="false">What exists right now</button></li>
-        <li><button type="button" aria-expanded="false">Evidence, and what I can't claim yet</button></li>
-        <li><button type="button" aria-expanded="false">What I got wrong</button></li>
-        <li><button type="button" aria-expanded="false">Scope and safety</button></li>
-      </ul>
-
-      <section id="problem">
-        <h2>The problem</h2>
-        <p>I have flat feet and I play tennis. Custom orthotics are made to the shape of one specific foot, and that custom fit is most of what makes them expensive.</p>
-        <p>The interesting question isn't whether a 3D printer can make an insole. It's whether the <em>measurement</em> can be made cheap enough to be worth doing.</p>
-        <blockquote>If I measure my foot ten times, how much do the answers disagree with each other?</blockquote>
-      </section>
+      <!-- Excerpts from content/projects/foot-scanner.md, word for word. On phones
+           each section folds behind its heading (the script below); without
+           JavaScript they stay open, so the page is still complete. -->
+      <div class="sections" data-sections>
+        <section id="s1">
+          <h2>The problem</h2>
+          <p>I have flat feet and I play tennis. Custom orthotics are made to the shape of one specific foot, and that custom fit is most of what makes them expensive.</p>
+          <p>The interesting question isn't whether a 3D printer can make an insole — it obviously can. It's whether the <em>measurement</em> can be made cheap enough to be worth doing.</p>
+        </section>
+        <section id="s2">
+          <h2>The decision it's built around</h2>
+          <p>Before building anything that produces an insole, I'm answering a narrower question first:</p>
+          <blockquote>If I measure my foot ten times, how much do the answers disagree with each other?</blockquote>
+          <p>That check is Phase 0, and it gates everything else.</p>
+        </section>
+        <section id="s3">
+          <h2>How it works</h2>
+          <p><strong>Turning photos into millimetres.</strong> A phone camera gives you pixels, not measurements. So every scan includes a printed marker mat in frame. The markers give the software a known real-world scale and tell it where the camera was for each photo.</p>
+        </section>
+        <section id="s4">
+          <h2>What exists right now</h2>
+          <p>A working local web app with two sides, served from my own computer: a scan page for the person being fitted, and a studio page for me.</p>
+        </section>
+        <section id="s5">
+          <h2>Evidence, and what I can't claim yet</h2>
+          <p><strong>There is no repeatability or accuracy number for this project yet.</strong> The tests prove the mathematics is implemented correctly. They say nothing about whether a phone camera and a printed mat can measure a real foot well enough to build from.</p>
+        </section>
+        <section id="s6">
+          <h2>What I got wrong</h2>
+          <p><strong>I assumed printers print at the size you ask for.</strong> They don't. That's what the 100 mm check bar is for.</p>
+        </section>
+        <section id="s7">
+          <h2>Scope and safety</h2>
+          <p>This is an engineering project about measurement and fabrication cost. It is not a medical device and is not presented as one, it makes no claim of equivalence to a prescribed orthotic, and nothing produced by it goes into a tennis shoe without a clinician signing off first.</p>
+        </section>
+      </div>
     </article>
   </main>
 
@@ -155,6 +182,7 @@
 
   <script type="module">
     import { createWorld } from './world.js';
+    import { motionPaused, pauseButton } from './motion.js';
     const params = new URLSearchParams(location.search);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
@@ -179,6 +207,7 @@
       const world = await createWorld(document.querySelector('.stage canvas'), {
         mode: 'case',
         still: reduced || params.has('still'),
+        paused: motionPaused(),
         onFrame(a) {
           for (const k in labels) {
             labels[k].style.left = a[k].x + 'px';
@@ -186,16 +215,30 @@
           }
         },
       });
-      document.querySelector('[data-pause]').addEventListener('click', (e) => {
-        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-        e.currentTarget.setAttribute('aria-pressed', String(on));
-        e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
-        world?.setPaused(on);
+      pauseButton(document.querySelector('[data-pause]'), (p) => world?.setPaused(p));
+    }
+    // Phones: each section folds behind its heading, which becomes a button.
+    if (matchMedia('(max-width: 700px)').matches) {
+      document.querySelectorAll('[data-sections] section').forEach((sec, i) => {
+        const h = sec.querySelector('h2');
+        const body = [...sec.children].filter((el) => el !== h);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = h.textContent;
+        b.setAttribute('aria-expanded', 'false');
+        h.replaceChildren(b);
+        body.forEach((el) => (el.hidden = true));
+        b.addEventListener('click', () => {
+          const open = b.getAttribute('aria-expanded') !== 'true';
+          b.setAttribute('aria-expanded', String(open));
+          body.forEach((el) => (el.hidden = !open));
+        });
       });
     }
+
     // Esc goes back to the mat, as the breadcrumb says.
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) location.href = 'home.html';
+      if (e.key === 'Escape' && !e.defaultPrevented && !e.altKey && !e.metaKey && !e.ctrlKey) location.href = 'home.html';
     });
     document.documentElement.dataset.ready = '1';
   </script>

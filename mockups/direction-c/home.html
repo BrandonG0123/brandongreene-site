@@ -167,6 +167,7 @@
   <script type="module">
     import { createWorld, STATIONS } from './world.js';
     import { createSound } from './sound.js';
+    import { motionPaused, pauseButton } from './motion.js';
 
     // What each station's card says. Every line is already on the site.
     const CARDS = {
@@ -187,7 +188,7 @@
     const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
     const phone = () => matchMedia('(max-width: 700px)').matches;
     const root = document.documentElement;
-    let paused = false;
+    let paused = motionPaused();
 
     if (gl) {
       root.classList.add('world-on'); // removed again by createWorld if the scene fails
@@ -246,6 +247,7 @@
       world = await createWorld(document.querySelector('.world canvas'), {
         mode: 'home',
         still,
+        paused,
         onRoll: (v) => sound.roll(v),
         onBounce: (v) => sound.bounce(v),
         onFrame(a) {
@@ -279,7 +281,14 @@
             shown = id;
             const c = CARDS[id];
             chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-            if (!c) return;
+            // A pin's name says what pressing it does: open the station the ball is
+            // at, or roll to any other.
+            for (const st of STATIONS) pins[st.id].setAttribute('aria-label', `${st.id === id ? 'Open' : 'Roll to'} ${st.name}`);
+            if (!c) {
+              // Between stations the sheet says so, rather than offering the last one.
+              document.querySelector('[data-sheet-body]').innerHTML = '<p class="sheet-empty">Roll the ball to a station, or pick one below.</p>';
+              return;
+            }
             card.innerHTML = `<div class="kicker">${c.kicker}<span class="mono muted">Station ${STATIONS.find((s) => s.id === id).n}</span></div>
               <h2>${c.title}</h2><p>${c.body}</p>
               <div class="kicker"><a class="open" href="${c.href}" data-station="${id}">${c.cta} <kbd>Enter</kbd></a><span class="meta">${c.meta.replace(' · ', '<br>')}</span></div>`;
@@ -296,6 +305,7 @@
         // Arrow keys roll the ball while the mat is on screen; elsewhere they scroll.
         const onMat = () => scrollY < innerHeight * 0.5 && !document.querySelector(':popover-open');
         addEventListener('keydown', (e) => {
+          if (e.altKey || e.metaKey || e.ctrlKey) return; // browser shortcuts (Alt+← is Back)
           if (e.key.startsWith('Arrow') && onMat()) {
             e.preventDefault();
             world.key(e.key, true);
@@ -312,27 +322,38 @@
             world.reset();
           })
         );
-        document.querySelector('[data-pause]').addEventListener('click', (e) => {
-          paused = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-          e.currentTarget.setAttribute('aria-pressed', String(paused));
-          e.currentTarget.textContent = paused ? 'Play motion' : 'Pause motion';
-          world.setPaused(paused);
+        pauseButton(document.querySelector('[data-pause]'), (p) => {
+          paused = p;
+          world.setPaused(p);
         });
         const soundButtons = document.querySelectorAll('[data-sound]');
         soundButtons.forEach((o) => o.setAttribute('aria-pressed', String(sound.on)));
-        addEventListener('pointerdown', () => sound.unlock(), { once: true });
-        addEventListener('keydown', () => sound.unlock(), { once: true });
+        // A remembered "on" can only start from a real gesture; try on each one
+        // until the audio is actually running.
+        const unlock = () => {
+          sound.unlock();
+          if (sound.running) ['click', 'keydown', 'touchend'].forEach((t) => removeEventListener(t, unlock));
+        };
+        ['click', 'keydown', 'touchend'].forEach((t) => addEventListener(t, unlock));
         soundButtons.forEach((b) =>
           b.addEventListener('click', () => {
             sound.set(!sound.on);
             soundButtons.forEach((o) => o.setAttribute('aria-pressed', String(sound.on)));
           })
         );
-        document.querySelectorAll('[data-view]').forEach((b) =>
+        // Mat / List: each scrolls to its part of the page, and the pressed state
+        // follows whichever part is on screen.
+        const views = document.querySelectorAll('[data-view]');
+        views.forEach((b) =>
           b.addEventListener('click', () => {
-            if (b.dataset.view === 'list') document.getElementById('list').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+            const to = b.dataset.view === 'list' ? document.getElementById('list') : document.querySelector('.world');
+            to.scrollIntoView({ behavior: still || paused ? 'auto' : 'smooth' });
           })
         );
+        new IntersectionObserver(([e]) => {
+          const view = e.isIntersecting ? 'mat' : 'list';
+          views.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+        }, { threshold: 0.5 }).observe(document.querySelector('.world'));
 
         // Back from the case study, a browser may restore this page from its cache
         // as it was mid-dive; start it fresh instead.

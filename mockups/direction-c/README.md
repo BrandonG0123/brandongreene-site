@@ -55,16 +55,20 @@ a Controls panel and Back to start; and a quiet roll-and-bounce sound, off by de
 - **Every word is from the site** (`src/pages`, `content/`). Card lines are the
   project summary, About sentences and published log entries (draft log entries
   are not counted). The ball's x/y readout is its live position on the mat, not a
-  claim. The footer AI line is kept; the case study also carries Brandon's line
-  "Built with Claude Code, which wrote most of the code while I directed it" and
-  the not-a-medical-device line.
+  claim. The footer AI line is kept; the case study also carries "Built with
+  Claude Code, which wrote most of the code while I directed it", which NEXT.md
+  records as Brandon's own answer (16 Oct) for the foot scanner's AI disclosure,
+  and the not-a-medical-device line. The case study's section texts are excerpts
+  from `content/projects/foot-scanner.md`, word for word. The phase strip shows
+  phase names only: the published status table is out of date, so it claims none.
 - **Privacy**: no foot anywhere; only the calibration object.
 - **Fallbacks**: without JS or WebGL (`?nogl`) the page is the list of six tiles
   with the existing stills, and the Mat/List and Pause controls disappear. Reduced
   motion (and `?still`) draws one still frame. The pins over the objects are real
   buttons, so Tab walks station to station and rolls the ball there.
 - **Motion**: the camera drifts about 6° over 40 s and the station ring breathes, so
-  nothing looks frozen; one Pause motion switch stops it all. Paused or with reduced
+  nothing looks frozen; one Pause motion switch stops it all, remembered across
+  pages and visits under the site's own `motion` key. Paused or with reduced
   motion, nothing rolls: the ball goes straight to where it's sent (arrow keys step
   it 40 mm), dragging still places it, and opening a project skips the dive.
 - **Sound**: off until the reader turns it on (remembered). Then a soft roll that
@@ -83,6 +87,10 @@ a Controls panel and Back to start; and a quiet roll-and-bounce sound, off by de
 buttons and the station pins couldn't be clicked (`all: unset` made them inherit
 `pointer-events: none` from their overlay); fixed.
 
+Reviewed with `/code-review` (high, the whole branch) and again at medium on
+Brandon's Mac; every finding is fixed. The codex review couldn't run: Codex was
+over its usage limit (5 Dec).
+
 ## Not checked
 
 - Real GPU rendering, frame rate and load weight: these screenshots use software
@@ -95,5 +103,3 @@ buttons and the station pins couldn't be clicked (`all: unset` made them inherit
   cloud machine has no GPU and no speakers.
 - The dive is a single camera move here; the case study doesn't yet play its labels
   in on arrival, or reverse the dive on the way back.
-- The case study's phase strip highlights phases 0 and 1 as the published case
-  study says; that table is out of date (NEXT.md: phases 2 and 3 are built).

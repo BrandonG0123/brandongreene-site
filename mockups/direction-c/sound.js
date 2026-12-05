@@ -62,9 +62,16 @@ export function createSound() {
       if (on && !ctx) start();
       if (ctx) (on ? ctx.resume() : ctx.suspend());
     },
-    /** Call from the reader's first click or key: starts a remembered "on". */
+    /** Call from the reader's clicks, taps and keys: starts a remembered "on".
+     *  A phone may create the context suspended on a touch that doesn't count as
+     *  a gesture, so keep resuming until it actually runs. */
     unlock() {
-      if (on && !ctx) start();
+      if (!on) return;
+      if (!ctx) start();
+      if (ctx.state !== 'running') ctx.resume();
+    },
+    get running() {
+      return !!ctx && ctx.state === 'running';
     },
     roll(speed) {
       if (!on || !ctx) return;

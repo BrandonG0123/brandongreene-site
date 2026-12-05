@@ -12,15 +12,19 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
   try {
+    // Only what the pages load: the mock-up, three.js and the site's public assets.
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (!/^\/(mockups\/direction-c|node_modules\/three|public)\//.test(path)) throw new Error('not served');
     const body = await readFile(join(root, path));
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }).end(body);
   } catch {
     res.writeHead(404).end();
   }
-}).listen(0);
-const base = `http://localhost:${server.address().port}/mockups/direction-c/`;
+});
+// Localhost only: never reachable from the network.
+await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+const base = `http://127.0.0.1:${server.address().port}/mockups/direction-c/`;
 
 let failed = 0;
 const ok = (cond, what) => {
@@ -120,6 +124,32 @@ await page.waitForFunction(() => document.documentElement.dataset.ready === '1',
 await page.keyboard.press('Escape');
 await page.waitForURL(/home\.html/, { timeout: 10000 });
 ok(true, 'Esc goes back to the mat');
+
+// Keyboard focus shows on the pins (all: unset once took the ring away).
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+await page.locator('.pin').nth(2).focus();
+await page.keyboard.press('Shift+Tab');
+await page.keyboard.press('Tab');
+const ring = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+ok(ring === 'solid', `a focused pin shows its focus ring (${ring})`);
+
+// One Pause choice for both pages.
+await page.getByRole('button', { name: 'Pause motion' }).click();
+await page.goto(base + 'case.html');
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+ok((await page.locator('[data-pause]').getAttribute('aria-pressed')) === 'true', 'Pause on the mat still holds on the case study');
+await page.locator('[data-pause]').click();
+
+// Phones: the case study's sections fold, and open with a tap.
+const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+phone.on('pageerror', (e) => errors.push(e.message));
+await phone.goto(base + 'case.html');
+await phone.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+const first = phone.locator('#s1 p').first();
+ok(!(await first.isVisible()), 'on a phone the sections start folded');
+await phone.locator('#s1 h2 button').click();
+ok(await first.isVisible(), 'and a tap opens one');
+await phone.close();
 
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await browser.close();
