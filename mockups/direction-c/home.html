@@ -130,7 +130,7 @@
     const phone = matchMedia('(max-width: 700px)').matches;
 
     if (gl) {
-      document.documentElement.classList.add('world-on');
+      document.documentElement.classList.add('world-on'); // removed again below if the scene fails
       const layer = document.querySelector('[data-layer]');
       const card = document.querySelector('[data-card]');
       const pins = {};
@@ -140,8 +140,8 @@
         b.type = 'button';
         b.innerHTML = `<b>${s.n}</b><span>${s.name}</span>`;
         b.setAttribute('aria-label', `Roll to ${s.name}`);
-        b.addEventListener('click', () => world.park(s.id));
-        b.addEventListener('focus', () => world.park(s.id));
+        b.addEventListener('click', () => world?.park(s.id));
+        b.addEventListener('focus', () => world?.park(s.id));
         layer.append(b);
         pins[s.id] = b;
       }
@@ -151,7 +151,7 @@
         c.type = 'button';
         c.textContent = s.name;
         c.dataset.id = s.id;
-        c.addEventListener('click', () => world.park(s.id));
+        c.addEventListener('click', () => world?.park(s.id));
         chips.append(c);
       }
 
@@ -167,7 +167,9 @@
             const p = pins[s.id];
             p.style.left = a[s.id].x + 'px';
             p.style.top = a[s.id].y + 'px';
-            p.hidden = !phone && s.id === id;
+            // The parked station's card replaces its pin, but a pin that has keyboard
+            // focus stays, or focus would drop to the page and Tab would lose its place.
+            p.classList.toggle('pin--under-card', !phone && s.id === id && document.activeElement !== p);
           }
           x.textContent = a.ballMm.x;
           y.textContent = a.ballMm.y;
@@ -194,7 +196,7 @@
         const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
         e.currentTarget.setAttribute('aria-pressed', String(on));
         e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
-        world.setPaused(on);
+        world?.setPaused(on);
       });
       document.querySelectorAll('[data-view]').forEach((b) =>
         b.addEventListener('click', () => {

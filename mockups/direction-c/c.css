@@ -90,7 +90,7 @@ html:not(.world-on) .seg, html:not(.world-on) .pause { display: none; }
 }
 .pin b { font-weight: 500; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--frost); color: var(--void); font-size: 0.62rem; }
 .pin::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 6px; background: var(--frost); }
-.pin[hidden] { display: none; }
+.pin--under-card { opacity: 0; pointer-events: none; }
 
 /* The card for the station the ball is parked at. */
 .card {

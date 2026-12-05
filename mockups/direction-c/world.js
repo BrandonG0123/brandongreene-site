@@ -32,8 +32,20 @@ export const STATIONS = [
   { id: 'ml', n: '06', name: 'Machine learning', x: -490, z: 270, r: 130 },
 ];
 
-/** Builds the world into `canvas`. mode: 'home' | 'case'. */
-export async function createWorld(canvas, { mode = 'home', still = false, onFrame } = {}) {
+/** Builds the world into `canvas`. mode: 'home' | 'case'. Resolves to null if
+ *  the scene can't be built (no WebGL context, STL fails to load); the page then
+ *  falls back to its list or still, because world-on is taken off again. */
+export async function createWorld(canvas, options) {
+  try {
+    return await build(canvas, options);
+  } catch (err) {
+    console.error(err);
+    document.documentElement.classList.remove('world-on');
+    return null;
+  }
+}
+
+async function build(canvas, { mode = 'home', still = false, onFrame } = {}) {
   await document.fonts.ready;
   await Promise.all([
     document.fonts.load('500 40px "IBM Plex Mono"'),
@@ -260,6 +272,7 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
   const pos = start.clone();
   const target = new THREE.Vector3();
   let active = null;
+  let ready = false;
   const history = [];
 
   function park(id) {
@@ -267,6 +280,7 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
     // Stop just short of the object, on the side facing the camera.
     target.set(s.x + s.r * 0.55, BALL_R, s.z + s.r * 0.75);
     active = s;
+    if (still && ready) loop(performance.now());
   }
 
   // The mock-up's frozen moment: the ball has rolled from the start mark to the
@@ -343,8 +357,12 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
     if (mode === 'case') calibG.rotation.y = 0.35 + Math.sin(time / 9000) * 0.12;
 
     // Roll toward the target. The ball turns about the axis perpendicular to its travel.
+    // With motion paused (or reduced) the ball jumps instead of rolling.
     const d = target.clone().sub(pos);
-    if (d.length() > 0.5) {
+    if ((paused || still) && d.length() > 0.5) {
+      pos.copy(target);
+      ball.position.copy(pos);
+    } else if (d.length() > 0.5) {
       const step = d.clampLength(0, 4);
       pos.add(step);
       const axis = new THREE.Vector3(step.z, 0, -step.x).normalize();
@@ -352,9 +370,9 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
       ball.position.copy(pos);
     }
 
+    ring.visible = !!active && mode === 'home';
     if (active) {
       const pulse = 1 + Math.sin(time / 700) * 0.02;
-      ring.visible = mode === 'home';
       ring.position.set(active.x, 0.6, active.z);
       ring.scale.setScalar(active.r * pulse);
     }
@@ -396,6 +414,7 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
     onFrame?.(anchors());
     if (!still) requestAnimationFrame(loop);
   }
+  ready = true;
   if (still) {
     // Settle the shadow map, then draw one frame.
     place3(0);
@@ -406,6 +425,8 @@ export async function createWorld(canvas, { mode = 'home', still = false, onFram
   // Keyboard and click-to-roll: enough to feel how browsing would work.
   const raycaster = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', (e) => {
+    // The case study's ball is a scale reference, not a cursor.
+    if (mode === 'case') return;
     const r = canvas.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const hit = raycaster.intersectObject(mat)[0];

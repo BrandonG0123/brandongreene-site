@@ -159,7 +159,7 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
     if (gl) {
-      document.documentElement.classList.add('world-on');
+      document.documentElement.classList.add('world-on'); // removed again below if the scene fails
       const layer = document.querySelector('[data-layer]');
       const mk = (cls, text) => {
         const el = document.createElement('span');
@@ -190,7 +190,7 @@
         const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
         e.currentTarget.setAttribute('aria-pressed', String(on));
         e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
-        world.setPaused(on);
+        world?.setPaused(on);
       });
     }
     document.documentElement.dataset.ready = '1';
