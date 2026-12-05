@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Direction B mock-up: Home</title>
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<!-- Mock-up for the UI rework, phase 1, Direction B ("Court notes").
+     Every line of text is taken from the live site's pages and content. -->
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>Brandon Greene</a>
+    <nav class="nav" aria-label="Main">
+      <a href="case-study.html">Projects</a>
+      <a href="#log">Build log</a>
+      <a href="#about">About</a>
+      <a href="#">Résumé</a>
+    </nav>
+    <!-- One switch for every moving thing. The script shows it; without JS
+         the page is complete, and the CSS loops are slow enough to read past. -->
+    <button class="pause" type="button" aria-pressed="false" data-pause hidden>Pause motion</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="name">
+    <!-- A singles-and-doubles court plan, to scale (23.77 x 10.97 m), as the
+         hero's grid. The net is the line the next section splits on. -->
+    <svg class="hero__court" viewBox="0 0 1440 740" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect x="120" y="93" width="1200" height="554" stroke-width="3"/>
+      <line x1="120" y1="162" x2="1320" y2="162" stroke-width="2"/>
+      <line x1="120" y1="578" x2="1320" y2="578" stroke-width="2"/>
+      <line x1="397" y1="162" x2="397" y2="578" stroke-width="2"/>
+      <line x1="1043" y1="162" x2="1043" y2="578" stroke-width="2"/>
+      <line x1="397" y1="370" x2="1043" y2="370" stroke-width="2"/>
+      <line x1="120" y1="370" x2="134" y2="370" stroke-width="3"/>
+      <line x1="1306" y1="370" x2="1320" y2="370" stroke-width="3"/>
+      <line class="net" x1="720" y1="40" x2="720" y2="700" stroke-width="4"/>
+    </svg>
+
+    <svg class="flight flight--wide" viewBox="0 0 840 740" aria-hidden="true">
+      <path d="M 100 600 Q 330 330 560 556 Q 700 430 860 470"/>
+      <ellipse class="mark" cx="560" cy="560" rx="22" ry="7"/>
+    </svg>
+    <svg class="flight flight--phone" viewBox="0 0 390 200" aria-hidden="true">
+      <path d="M 10 180 Q 150 10 250 150 Q 320 70 400 95"/>
+      <ellipse class="mark" cx="250" cy="153" rx="16" ry="5"/>
+    </svg>
+    <div class="flight" aria-hidden="true" style="pointer-events:none">
+      <div class="ball"><img src="../../public/about/pieces/ball.webp" alt="" width="480" height="480"></div>
+    </div>
+
+    <div class="wrap hero__inner">
+      <p class="kicker mono">
+        <span class="dot" aria-hidden="true"></span>
+        <span aria-hidden="true">Now building</span><span class="visually-hidden">Currently building:</span>
+        <a href="case-study.html">Foot scanner for custom orthotics</a>
+        <span class="when">updated 25 Sep 2026</span>
+      </p>
+      <h1 class="name" id="name"><span>Brandon</span><span>Greene<em>.</em></span></h1>
+      <div class="hero__lede">
+        <div>
+          <p class="hero__claim">I build hardware and software that has to work on something real.</p>
+          <div class="hero__actions">
+            <a class="btn btn--ball" href="#work">See the work</a>
+            <a class="btn" href="#about">About me</a>
+          </div>
+        </div>
+        <p class="hero__note">Everything here is labelled by status and dated. If something isn't finished, the page says so and shows the work in progress instead of a promise.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The kinetic band's own words, both rows, unchanged. Duplicated once so
+       the loop is seamless; the copy is hidden from screen readers. -->
+  <div class="ticker" aria-label="What I work on">
+    <ul>
+      <li>Hardware</li><li>Software</li><li>Machine learning</li><li>Mathematics</li><li>3D printing</li>
+      <li>Tennis</li><li>Chess</li><li>Measurement</li><li>Engineering</li><li>Independent study</li>
+      <li aria-hidden="true">Hardware</li><li aria-hidden="true">Software</li><li aria-hidden="true">Machine learning</li><li aria-hidden="true">Mathematics</li><li aria-hidden="true">3D printing</li>
+      <li aria-hidden="true">Tennis</li><li aria-hidden="true">Chess</li><li aria-hidden="true">Measurement</li><li aria-hidden="true">Engineering</li><li aria-hidden="true">Independent study</li>
+    </ul>
+  </div>
+
+  <div class="split" id="work">
+    <section class="side" id="about" aria-labelledby="on-court">
+      <p class="side__label mono"><b>01</b> On court</p>
+      <h2 id="on-court">Flat feet.<br>Tennis.</h2>
+      <p>I've played tennis since I was little: on my school team, in tournaments, and in lessons and games just for fun. It's also where the foot scanner started, because I have flat feet.</p>
+      <dl class="facts">
+        <dt>Class of</dt><dd>2029</dd>
+        <dt>Focus</dt><dd>AI/ML, mathematics, hardware</dd>
+        <dt>Also</dt><dd>Tennis, chess</dd>
+      </dl>
+    </section>
+
+    <section class="side side--lab" aria-labelledby="in-lab">
+      <p class="side__label mono"><b>02</b> In the lab</p>
+      <h2 id="in-lab">Selected work</h2>
+      <p>I'm a few weeks into a year-long independent study in AI and machine learning, supervised by my computer science teacher.</p>
+      <a class="card" href="case-study.html">
+        <img src="../../public/about/pieces/calibration.webp" alt="" width="480" height="480">
+        <div>
+          <span class="status mono">In progress</span>
+          <h3>Foot scanner for custom orthotics</h3>
+          <p>A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
+        </div>
+      </a>
+    </section>
+  </div>
+
+  <section class="kit wrap" aria-labelledby="kit">
+    <div class="kit__head">
+      <h2 id="kit">In the kit bag</h2>
+      <p>Five things I spend time on. Each one opens the page about it.</p>
+    </div>
+    <ul class="stickers">
+      <li class="sticker" style="--tilt:-3deg"><img src="../../public/about/pieces/ball.webp" alt="" width="480" height="480"><a href="#about"><b>Tennis</b></a><span>Where the scanner started</span></li>
+      <li class="sticker" style="--tilt:2deg"><img src="../../public/about/pieces/knight.webp" alt="" width="480" height="480"><a href="#about"><b>Chess</b></a><span>Played competitively</span></li>
+      <li class="sticker" style="--tilt:-1.5deg"><img src="../../public/about/pieces/calibration.webp" alt="" width="480" height="480"><a href="case-study.html"><b>Foot scanner</b></a><span>The main project</span></li>
+      <li class="sticker" style="--tilt:3deg"><img src="../../public/about/pieces/network.webp" alt="" width="480" height="480"><a href="#log"><b>Machine learning</b></a><span>Independent study · build log</span></li>
+      <li class="sticker" style="--tilt:-2.5deg"><img src="../../public/about/pieces/gyroid.webp" alt="" width="480" height="480"><a href="case-study.html"><b>Mathematics</b></a><span>Under every project</span></li>
+    </ul>
+  </section>
+
+  <section class="log" id="log" aria-labelledby="log-h">
+    <div class="wrap">
+      <h2 id="log-h">Build log</h2>
+      <table class="sheet">
+        <thead><tr><th scope="col">Date</th><th scope="col">Entry</th><th scope="col">Project</th></tr></thead>
+        <tbody>
+          <tr><td>18 Sep<small>2026</small></td><td><a href="#">Built this site</a></td><td>This site</td></tr>
+          <tr><td>11 Sep<small>2026</small></td><td><a href="#">Started the independent study, and picked the foot scanner</a></td><td>Foot scanner</td></tr>
+        </tbody>
+      </table>
+      <p class="log__more mono"><span>Written the week it happened, including what didn't work.</span><a href="#">Whole log</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot__mark" aria-hidden="true"><em>Greene</em></p>
+    <div class="foot__row">
+      <p>© 2026 Brandon Greene.</p>
+      <p class="opt">Built with Astro, three.js and Motion. Set in Unbounded, Atkinson Hyperlegible Next and IBM Plex Mono.</p>
+      <p class="foot__ai">Designed and coded with substantial help from Claude, an AI model. The projects are mine, and every claim on this site is checked against them.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // The one Pause motion switch: remembered, and it holds every animation on
+  // its current frame. Reduced motion never starts them (see b.css).
+  document.documentElement.classList.add('js');
+  const btn = document.querySelector('[data-pause]');
+  const root = document.documentElement;
+  const set = (on) => {
+    root.classList.toggle('paused', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Play motion' : 'Pause motion';
+  };
+  btn.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  set(localStorage.getItem('motion') === 'paused');
+  btn.addEventListener('click', () => {
+    const on = !root.classList.contains('paused');
+    localStorage.setItem('motion', on ? 'paused' : 'on');
+    set(on);
+  });
+</script>
+</body>
+</html>

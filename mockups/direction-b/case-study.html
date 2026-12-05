@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Direction B mock-up: Foot scanner case study</title>
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<!-- Mock-up for the UI rework, phase 1, Direction B ("Court notes").
+     Text from content/projects/foot-scanner.md, shortened in places but not
+     reworded into new claims. -->
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><i aria-hidden="true"></i>Brandon Greene</a>
+    <nav class="nav" aria-label="Main">
+      <a href="case-study.html" aria-current="page">Projects</a>
+      <a href="index.html#log">Build log</a>
+      <a href="index.html#about">About</a>
+      <a href="#">Résumé</a>
+    </nav>
+    <button class="pause" type="button" aria-pressed="false" data-pause hidden>Pause motion</button>
+  </div>
+</header>
+
+<main>
+  <!-- The match card: what it is, where it stands, whose it is. -->
+  <section class="case-hero" aria-labelledby="t">
+    <div class="wrap">
+      <p class="crumbs mono"><a href="index.html#work">Projects</a> / Foot scanner</p>
+      <h1 id="t">Foot scanner for custom orthotics</h1>
+      <p class="summary">A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
+      <dl class="card-strip">
+        <div><dt class="mono">Status</dt><dd class="status">In progress</dd></div>
+        <div><dt class="mono">Started</dt><dd>11 Sep 2026</dd></div>
+        <div><dt class="mono">Updated</dt><dd>25 Sep 2026</dd></div>
+        <div><dt class="mono">Who</dt><dd>Solo</dd></div>
+        <div><dt class="mono">Areas</dt><dd>Hardware, software, research</dd></div>
+      </dl>
+      <div class="case-model">
+        <figure>
+          <img src="../../public/models/stills/foot-scanner.webp" width="1200" height="750"
+               alt="The footscan calibration object, a block with a dome, a ramp and two terraces, shown as a glowing wireframe.">
+          <figcaption>The calibration object, 150 × 70 × 35 mm. It gets 3D printed, measured with calipers, and then scanned.</figcaption>
+        </figure>
+        <p>Its true dimensions are known, so the scanner's error can be checked against it.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap case">
+    <nav class="toc" aria-label="On this page">
+      <p class="mono">On this page</p>
+      <ol>
+        <li class="on"><a href="#problem">The problem</a></li>
+        <li><a href="#decision">The decision</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#now">What exists now</a></li>
+        <li><a href="#evidence">Evidence</a></li>
+        <li><a href="#wrong">What I got wrong</a></li>
+        <li><a href="#scope">Scope and safety</a></li>
+      </ol>
+    </nav>
+
+    <div data-sections>
+      <section id="problem"><details open><summary><h2><small>01</small>The problem</h2></summary>
+        <p>I have flat feet and I play tennis. Custom orthotics are made to the shape of one specific foot, and that custom fit is most of what makes them expensive.</p>
+        <p>The interesting question isn't whether a 3D printer can make an insole. It's whether the <em>measurement</em> can be made cheap enough to be worth doing. A device built from a bad scan is worse than no device.</p>
+        <p>So the deliverable is the scan-to-device pipeline, not a single insole.</p>
+      </details></section>
+
+      <section id="decision"><details open><summary><h2><small>02</small>The decision it's built around</h2></summary>
+        <div class="quote"><p>If I measure my foot ten times, how much do the answers disagree with each other?</p></div>
+        <p>That check is Phase 0, and it gates everything else. Nothing past Phase 1 gets built until Phase 0 passes.</p>
+        <ol class="draw" aria-label="The eight phases">
+          <li class="live"><span>0</span><span>Measurement protocol and repeatability study</span><span class="st">Built, awaiting real data</span></li>
+          <li class="live"><span>1</span><span>Marker mat and guided capture page</span><span class="st">Capture page built; mat and LiDAR import next</span></li>
+          <li><span>2</span><span>Reconstruction and accuracy study</span><span class="st">Not started</span></li>
+          <li><span>3</span><span>Landmark viewer</span><span class="st">Not started</span></li>
+          <li><span>4</span><span>Parametric generator and zonal lattice</span><span class="st">Not started</span></li>
+          <li><span>5</span><span>Lattice compression testing</span><span class="st">Not started</span></li>
+          <li><span>6</span><span>Pressure validation</span><span class="st">Not started</span></li>
+          <li><span>7</span><span>Fit iteration and writeup</span><span class="st">Not started</span></li>
+        </ol>
+      </details></section>
+
+      <section id="how"><details open><summary><h2><small>03</small>How it works</h2></summary>
+        <p><strong>Turning photos into millimetres.</strong> Every scan includes a printed marker mat in frame. The markers give the software a known real-world scale and tell it where the camera was for each photo. The mat has a 100 mm check bar, measured with a ruler before scanning.</p>
+        <p><strong>Three capture conditions, because a foot isn't one shape.</strong></p>
+        <div class="zones">
+          <div class="zone"><span class="mono">No body weight</span><div class="load" aria-hidden="true"><i style="width:6%"></i></div><b>Non-weight-bearing</b><p>The structural shape, subtalar neutral. The only condition where the sole is visible.</p></div>
+          <div class="zone"><span class="mono">Seated, scale read</span><div class="load" aria-hidden="true"><i style="width:45%"></i></div><b>Semi-weight-bearing</b><p>Foot on a bathroom scale on the mat, with the reading recorded.</p></div>
+          <div class="zone"><span class="mono">Standing, scale read</span><div class="load" aria-hidden="true"><i style="width:100%"></i></div><b>Full weight-bearing</b><p>The functional shape, which for a flat foot is also the collapsed shape.</p></div>
+        </div>
+        <p><strong>The gate is explicit.</strong> Each measurement gets a call, comparing the noise against the size of the change I actually want to make. Written down before seeing the data.</p>
+        <div class="calls">
+          <div class="call"><svg viewBox="0 0 200 60" aria-hidden="true"><line x1="130" y1="0" x2="130" y2="60"/><circle cx="70" cy="30" r="14"/></svg><b>Pass</b><code>noise &lt; 0.5 × effect</code></div>
+          <div class="call"><svg viewBox="0 0 200 60" aria-hidden="true"><line x1="130" y1="0" x2="130" y2="60"/><circle cx="122" cy="30" r="14"/></svg><b>Marginal</b><code>0.5 × effect ≤ noise &lt; effect</code></div>
+          <div class="call call--out"><svg viewBox="0 0 200 60" aria-hidden="true"><line x1="130" y1="0" x2="130" y2="60"/><circle cx="170" cy="30" r="14"/></svg><b>Fail</b><code>noise ≥ effect</code></div>
+        </div>
+      </details></section>
+
+      <section id="now"><details open><summary><h2><small>04</small>What exists right now</h2></summary>
+        <p>A working local web app with two sides, served from my own computer: a <strong>scan page</strong> for the person being fitted, with guided capture, spoken cues and a break-in guide; and a <strong>studio page</strong> for me, with incoming submissions, status tracking and the Phase 0 research tools.</p>
+      </details></section>
+
+      <section id="evidence"><details open><summary><h2><small>05</small>Evidence, and what I can't claim yet</h2></summary>
+        <div class="tally">
+          <div><b>14</b><span>commits, 16–25 Sep 2026</span></div>
+          <div><b>52</b><span>Python tests</span></div>
+          <div><b>3</b><span>JavaScript test files</span></div>
+        </div>
+        <div class="honest">
+          <b>There is no repeatability or accuracy number for this project yet.</b>
+          <p>The tests prove the mathematics is implemented correctly. They say nothing about whether a phone camera and a printed mat can measure a real foot well enough to build from. I'd rather say that plainly than put a number here that came from simulated data.</p>
+        </div>
+      </details></section>
+
+      <section id="wrong" class="failure"><details open><summary><h2><small>06</small>What I got wrong</h2></summary>
+        <p><strong>I designed a capture condition I can't perform alone.</strong> Holding a foot in subtalar neutral needs someone else to position it. The protocol now has a separate label for the relaxed version I can do alone, and the analysis keeps the two apart.</p>
+        <p><strong>I assumed printers print at the size you ask for.</strong> They don't. That's what the 100 mm check bar is for.</p>
+      </details></section>
+
+      <section id="scope" class="safety"><details open><summary><h2><small>07</small>Scope and safety</h2></summary>
+        <p>This is an engineering project about measurement and fabrication cost. It is not a medical device and is not presented as one, and nothing produced by it goes into a tennis shoe without a clinician signing off first.</p>
+      </details></section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot__mark" aria-hidden="true"><em>Greene</em></p>
+    <div class="foot__row">
+      <p>© 2026 Brandon Greene.</p>
+      <p class="opt">Built with Astro, three.js and Motion. Set in Unbounded, Atkinson Hyperlegible Next and IBM Plex Mono.</p>
+      <p class="foot__ai">Designed and coded with substantial help from Claude, an AI model. The projects are mine, and every claim on this site is checked against them.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.documentElement.classList.add('js');
+  // Pause motion: the same remembered switch as Home.
+  const btn = document.querySelector('[data-pause]');
+  const root = document.documentElement;
+  const set = (on) => {
+    root.classList.toggle('paused', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Play motion' : 'Pause motion';
+  };
+  btn.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  set(localStorage.getItem('motion') === 'paused');
+  btn.addEventListener('click', () => {
+    const on = !root.classList.contains('paused');
+    localStorage.setItem('motion', on ? 'paused' : 'on');
+    set(on);
+  });
+
+  // Phones: sections fold behind their headings (as phone-collapse.ts does).
+  // Without JS every section stays open; on wide screens they can't be folded.
+  const phone = matchMedia('(max-width: 40rem)');
+  const all = [...document.querySelectorAll('[data-sections] details')];
+  const apply = () => all.forEach((d, i) => { d.open = !phone.matches || i === 0; });
+  apply();
+  phone.addEventListener('change', apply);
+  all.forEach((d) => d.querySelector('summary').addEventListener('click', (e) => {
+    if (!phone.matches) e.preventDefault();
+  }));
+</script>
+</body>
+</html>
