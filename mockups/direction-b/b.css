@@ -43,9 +43,13 @@
 html { background: var(--paper); color: var(--ink); }
 body { margin: 0; font: 400 1.125rem/1.6 var(--body); }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+/* Focus: court blue on paper, the ball on court. Optic yellow on paper is
+   1.01:1, so it can never be the ring there. */
 a:focus-visible, button:focus-visible, summary:focus-visible {
-  outline: 3px solid var(--ball); outline-offset: 3px; border-radius: 2px;
+  outline: 3px solid var(--court); outline-offset: 3px; border-radius: 2px;
 }
+:is(.top, .hero, .ticker, .side--lab, .log, .case-hero, .sticker, .quote, .call, .safety) :focus-visible { outline-color: var(--ball); }
+.ticker :focus-visible { outline-color: var(--court); }
 img { display: block; max-width: 100%; height: auto; }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 2.5rem; }
 .mono { font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -103,8 +107,8 @@ img { display: block; max-width: 100%; height: auto; }
   font: 700 0.95rem/1 var(--display); text-decoration: none; border: 2px solid var(--chalk); }
 .btn--ball { background: var(--ball); color: var(--court); border-color: var(--ball); }
 
-/* The ball's flight: a dashed chalk arc and a bounce mark, and the scanned
-   ball itself riding it. The arc is drawn even when nothing moves, so the
+/* The ball's flight: a dashed chalk arc and a bounce mark, and the About
+   intro's rendered ball riding it. The arc is drawn even when nothing moves, so the
    still reads as a shot in progress, not a stopped animation. */
 .flight { position: absolute; right: 0; top: 0; width: 840px; height: 740px; pointer-events: none; }
 .flight path { fill: none; stroke: var(--ball); stroke-width: 2; stroke-dasharray: 3 9; opacity: 0.75; }
@@ -275,7 +279,7 @@ img { display: block; max-width: 100%; height: auto; }
   .name { font-size: 3.05rem; margin-top: 1.8rem; }
   .name span:last-child { padding-left: 0; }
   .hero__lede { grid-template-columns: 1fr; gap: 1rem; margin-top: 12rem; }
-  .hero__note { display: none; }
+  .hero__note { font-size: 0.95rem; }
   .flight { width: 390px; height: 200px; top: 16.5rem; }
   .ball { width: 4rem; height: 4rem; offset-path: path('M 10 180 Q 150 10 250 150 Q 320 70 400 95'); }
   .kicker { font-size: 0.7rem; flex-wrap: wrap; border-radius: 1rem; }
@@ -284,14 +288,13 @@ img { display: block; max-width: 100%; height: auto; }
   .split { grid-template-columns: 1fr; }
   .split::before { display: none; }
   .side { padding: 3rem 1.25rem; }
-  .side > p { display: none; }  /* the paragraph lives on About; the label + facts carry it here */
   .card { grid-template-columns: 6rem 1fr; gap: 1rem; padding: 0.9rem; }
-  .card p { display: none; }
+  .card p { display: none; }   /* the summary opens the case study, one tap down */
   .kit { padding-block: 3.5rem; }
   .kit__head { display: block; margin-bottom: 1.6rem; }
-  .kit__head p { display: none; }
+  .kit__head p { margin-top: 0.8rem; }
   .stickers { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-  .sticker span { display: none; }
+  .sticker span { display: none; }   /* short labels on phones; each sticker links to its page */
   .sticker b { font-size: 0.9rem; }
   .stickers li:last-child { grid-column: 1 / -1; width: 50%; justify-self: center; }
   .log { padding: 3.5rem 0; }
@@ -319,7 +322,8 @@ img { display: block; max-width: 100%; height: auto; }
   .case summary { cursor: pointer; padding: 1.1rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   .case summary::after { content: '+'; font: 700 1.5rem/1 var(--display); }
   .case details[open] summary::after { content: '–'; }
-  .case h2 { font-size: 1.15rem; margin: 0; }
+  .case h2 { font-size: 1.15rem; margin: 1.1rem 0 0.8rem; }
+  .case summary h2 { margin: 0; }
   .case h2 small { margin-bottom: 0.4rem; }
   .zones, .calls { grid-template-columns: 1fr; }
   .tally { gap: 1.5rem; }
@@ -337,3 +341,7 @@ img { display: block; max-width: 100%; height: auto; }
 .flight--phone { display: none; }
 @media (max-width: 40rem) { .flight--wide { display: none; } .flight--phone { display: block; } }
 .pause[hidden] { display: none; }
+
+/* Phones: paragraphs fold one tap down (the script wraps them). */
+.more summary { cursor: pointer; font: 400 0.8rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.6rem 0; }
+.more[open] summary { margin-bottom: 0.6rem; }

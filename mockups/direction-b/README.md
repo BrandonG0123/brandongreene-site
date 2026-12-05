@@ -10,16 +10,18 @@ or served (it sits outside `src/`).
 - `node mockups/direction-b/contrast.mjs` checks every colour pair against AA.
 
 The idea: the page is drawn on a tennis court. The hero is a to-scale court
-plan with the name over it and the scanned ball mid-rally; the net becomes the
-line that splits "On court" from "In the lab". Reading sections sit on chalk
+plan with the name over it and the About intro's rendered ball mid-rally; the
+net becomes the line that splits "On court" from "Off court". Reading sections sit on chalk
 paper. Optic yellow stays the ball's colour.
 
 Ideas taken (not code, images, fonts or text):
 - landonorris.com: one loud personal accent colour, very big display type, an
-  on-track / off-track split, an archive of personal objects.
+  on-track / off-track split (here on court / off court), an archive of personal objects.
 - Chungi Yoo's folio: playful, sticker-like cards with a slight tilt, a friendly
   light ground.
 
-Every word is from the live site's pages or `content/`. The case study's phase
+Body text is from the live site's pages or `content/`. The new decorative
+words (On court, Off court, Flat feet. Tennis., In the kit bag) are all things
+Brandon does. The case study's phase
 table is as `foot-scanner.md` states it (updated 25 Sep); the October log
 drafts suggest phases 2 to 4 have moved since, which needs Brandon's check.

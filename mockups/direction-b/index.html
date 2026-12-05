@@ -9,7 +9,10 @@
 </head>
 <body>
 <!-- Mock-up for the UI rework, phase 1, Direction B ("Court notes").
-     Every line of text is taken from the live site's pages and content. -->
+     Body text is from the live site's pages and content. New decorative
+     words (On court, Off court, Flat feet. Tennis., In the kit bag) are all
+     things Brandon does. Links to /about, /log etc. point at the live
+     site's real pages, as the ported version would. -->
 
 <header class="top">
   <div class="wrap">
@@ -17,7 +20,7 @@
     <nav class="nav" aria-label="Main">
       <a href="case-study.html">Projects</a>
       <a href="#log">Build log</a>
-      <a href="#about">About</a>
+      <a href="/about">About</a>
       <a href="#">Résumé</a>
     </nav>
     <!-- One switch for every moving thing. The script shows it; without JS
@@ -77,8 +80,8 @@
 
   <!-- The kinetic band's own words, both rows, unchanged. Duplicated once so
        the loop is seamless; the copy is hidden from screen readers. -->
-  <div class="ticker" aria-label="What I work on">
-    <ul>
+  <div class="ticker">
+    <ul aria-label="What I work on">
       <li>Hardware</li><li>Software</li><li>Machine learning</li><li>Mathematics</li><li>3D printing</li>
       <li>Tennis</li><li>Chess</li><li>Measurement</li><li>Engineering</li><li>Independent study</li>
       <li aria-hidden="true">Hardware</li><li aria-hidden="true">Software</li><li aria-hidden="true">Machine learning</li><li aria-hidden="true">Mathematics</li><li aria-hidden="true">3D printing</li>
@@ -98,9 +101,9 @@
       </dl>
     </section>
 
-    <section class="side side--lab" aria-labelledby="in-lab">
-      <p class="side__label mono"><b>02</b> In the lab</p>
-      <h2 id="in-lab">Selected work</h2>
+    <section class="side side--lab" aria-labelledby="off-court">
+      <p class="side__label mono"><b>02</b> Off court</p>
+      <h2 id="off-court">Selected work</h2>
       <p>I'm a few weeks into a year-long independent study in AI and machine learning, supervised by my computer science teacher.</p>
       <a class="card" href="case-study.html">
         <img src="../../public/about/pieces/calibration.webp" alt="" width="480" height="480">
@@ -116,14 +119,14 @@
   <section class="kit wrap" aria-labelledby="kit">
     <div class="kit__head">
       <h2 id="kit">In the kit bag</h2>
-      <p>Five things I spend time on. Each one opens the page about it.</p>
+      <p>Five things I spend time on.</p>
     </div>
     <ul class="stickers">
-      <li class="sticker" style="--tilt:-3deg"><img src="../../public/about/pieces/ball.webp" alt="" width="480" height="480"><a href="#about"><b>Tennis</b></a><span>Where the scanner started</span></li>
-      <li class="sticker" style="--tilt:2deg"><img src="../../public/about/pieces/knight.webp" alt="" width="480" height="480"><a href="#about"><b>Chess</b></a><span>Played competitively</span></li>
+      <li class="sticker" style="--tilt:-3deg"><img src="../../public/about/pieces/ball.webp" alt="" width="480" height="480"><a href="/about#tennis"><b>Tennis</b></a><span>Where the scanner started</span></li>
+      <li class="sticker" style="--tilt:2deg"><img src="../../public/about/pieces/knight.webp" alt="" width="480" height="480"><a href="/about#chess"><b>Chess</b></a><span>Played competitively</span></li>
       <li class="sticker" style="--tilt:-1.5deg"><img src="../../public/about/pieces/calibration.webp" alt="" width="480" height="480"><a href="case-study.html"><b>Foot scanner</b></a><span>The main project</span></li>
-      <li class="sticker" style="--tilt:3deg"><img src="../../public/about/pieces/network.webp" alt="" width="480" height="480"><a href="#log"><b>Machine learning</b></a><span>Independent study · build log</span></li>
-      <li class="sticker" style="--tilt:-2.5deg"><img src="../../public/about/pieces/gyroid.webp" alt="" width="480" height="480"><a href="case-study.html"><b>Mathematics</b></a><span>Under every project</span></li>
+      <li class="sticker" style="--tilt:3deg"><img src="../../public/about/pieces/network.webp" alt="" width="480" height="480"><a href="/log"><b>Machine learning</b></a><span>Independent study · build log</span></li>
+      <li class="sticker" style="--tilt:-2.5deg"><img src="../../public/about/pieces/gyroid.webp" alt="" width="480" height="480"><a href="/projects"><b>Mathematics</b></a><span>Under every project</span></li>
     </ul>
   </section>
 
@@ -154,23 +157,40 @@
 </footer>
 
 <script>
-  // The one Pause motion switch: remembered, and it holds every animation on
-  // its current frame. Reduced motion never starts them (see b.css).
   document.documentElement.classList.add('js');
+  // The one Pause motion switch: one label, aria-pressed carries the state,
+  // remembered where storage allows (it can throw when blocked).
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
   const btn = document.querySelector('[data-pause]');
   const root = document.documentElement;
   const set = (on) => {
     root.classList.toggle('paused', on);
     btn.setAttribute('aria-pressed', String(on));
-    btn.textContent = on ? 'Play motion' : 'Pause motion';
   };
   btn.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  set(localStorage.getItem('motion') === 'paused');
+  set(store.get('motion') === 'paused');
   btn.addEventListener('click', () => {
     const on = !root.classList.contains('paused');
-    localStorage.setItem('motion', on ? 'paused' : 'on');
+    store.set('motion', on ? 'paused' : 'on');
     set(on);
   });
+
+  // Phones: the section paragraphs fold one tap down (as phone-collapse.ts).
+  // Done once at load; without JS they simply stay open.
+  if (matchMedia('(max-width: 40rem)').matches) {
+    document.querySelectorAll('.side').forEach((side) => {
+      const ps = side.querySelectorAll(':scope > p:not(.side__label)');
+      if (!ps.length) return;
+      const d = document.createElement('details');
+      d.className = 'more';
+      d.innerHTML = '<summary>Read more</summary>';
+      ps[0].before(d);
+      ps.forEach((p) => d.append(p));
+    });
+  }
 </script>
 </body>
 </html>
