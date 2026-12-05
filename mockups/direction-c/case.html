@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Foot scanner · Direction C mock-up: case study</title>
+  <link rel="stylesheet" href="c.css">
+  <style>
+    /* The case study: the camera has come down onto station 01. The object stays
+       in view on the right while the text scrolls on the left. Articles are for
+       reading, so the only motion is the object's slow turn, which Pause stops. */
+    .case { display: grid; grid-template-columns: minmax(28rem, 40%) 1fr; min-height: 100vh; }
+    .case .text { padding: 6rem 2.5rem 3rem 2.5rem; border-right: 1px solid var(--hairline); background: rgb(5 6 10 / 0.6); }
+    .stage { position: sticky; top: 0; height: 100vh; }
+    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .stage .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8rem 4rem; }
+    .world-on .stage .still { display: none; }
+    .crumb { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 1.6rem; }
+    .crumb a { color: var(--frost); text-decoration: none; }
+    .crumb kbd { font: 500 0.66rem/1 var(--mono); padding: 0.2rem 0.35rem; border: 1px solid var(--rule); border-radius: 0.3rem; }
+    .case h1 { font: 800 2.35rem/1.08 var(--display); letter-spacing: -0.02em; margin: 0.8rem 0 1rem; }
+    .case .sum { font-size: 1.2rem; line-height: 1.5; margin: 0 0 1.6rem; max-width: 33rem; }
+    .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0.3rem 2rem; margin: 0 0 1.4rem; padding: 1rem 0; border-block: 1px solid var(--hairline); }
+    .facts dt { color: var(--mist); }
+    .facts dd { margin: 0; font-size: 0.95rem; }
+    .ai { font-size: 0.92rem; color: var(--mist); border-left: 2px solid var(--ball); padding-left: 0.9rem; margin: 0 0 2rem; max-width: 33rem; }
+    .toc { list-style: none; padding: 0; margin: 0 0 2.2rem; counter-reset: s; }
+    .toc li { counter-increment: s; border-top: 1px solid var(--hairline); }
+    .toc a { display: flex; gap: 1rem; padding: 0.7rem 0; color: var(--frost); text-decoration: none; }
+    .toc a::before { content: counter(s, decimal-leading-zero); font: 500 0.75rem/1.9 var(--mono); color: var(--mist); }
+    .toc a[aria-current] { color: var(--ice); }
+    .toc a[aria-current]::after { content: '← you are here'; margin-left: auto; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+    .case h2 { font: 500 1.35rem/1.2 var(--display); margin: 0 0 0.8rem; }
+    .case .text p { max-width: 33rem; }
+    blockquote { margin: 1.2rem 0; padding: 1rem 1.2rem; border-radius: 0.8rem; background: var(--surface); border: 1px solid var(--hairline); font-size: 1.08rem; max-width: 33rem; }
+
+    .note {
+      position: absolute; transform: translate(-50%, calc(-100% - 10px)); white-space: nowrap;
+      padding: 0.35rem 0.6rem; border-radius: 0.5rem; background: var(--panel); border: 1px solid var(--rule);
+    }
+    .note::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 10px; background: var(--ice); }
+    .dim { position: absolute; transform: translate(-50%, -50%); padding: 0.18rem 0.4rem; border-radius: 0.3rem; background: var(--void); color: var(--ice); }
+    .phases { position: absolute; left: 2rem; right: 2rem; bottom: 1.6rem; padding: 0.9rem 1.1rem; border-radius: 0.9rem; background: var(--panel); border: 1px solid var(--hairline); }
+    .phases ol { list-style: none; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; }
+    .phases li { border-top: 2px solid var(--rule); padding-top: 0.45rem; font-size: 0.78rem; line-height: 1.3; color: var(--mist); }
+    .phases li b { display: block; font: 500 0.7rem/1 var(--mono); color: var(--frost); margin-bottom: 0.25rem; }
+    .phases li.on { border-top-color: var(--ice); color: var(--frost); }
+    .caption { position: absolute; right: 2rem; top: 5.6rem; max-width: 24rem; margin: 0; padding: 0.8rem 1rem; border-radius: 0.8rem; background: var(--panel); border: 1px solid var(--hairline); line-height: 1.6; }
+    .stage .pause-at { position: absolute; }
+
+    .fold { display: none; }
+    @media (max-width: 700px) {
+      .case { display: block; }
+      .stage { position: relative; height: 52svh; }
+      .case .text { padding: 1.25rem 1.1rem 2rem; border: 0; }
+      .phases, .caption, .toc, .text > section, .ai-wide { display: none; }
+      .crumb { position: absolute; top: 4.1rem; left: 0.75rem; z-index: 5; margin: 0; padding: 0.5rem 0.75rem; border-radius: 99px; background: var(--panel); }
+      .case h1 { font-size: 1.55rem; margin: 0.6rem 0 0.6rem; }
+      .case .sum { font-size: 1.02rem; margin-bottom: 1rem; }
+      .facts { grid-template-columns: repeat(3, auto); gap: 0.2rem 1.2rem; }
+      .note { font-size: 0.62rem; padding: 0.25rem 0.45rem; }
+      .dim { font-size: 0.62rem; }
+      .fold { display: block; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+      .fold li { border-bottom: 1px solid var(--hairline); }
+      .fold button { all: unset; display: flex; width: 100%; justify-content: space-between; padding: 0.95rem 0; font-weight: 700; }
+      .fold button::after { content: '+'; font: 500 1.1rem/1 var(--mono); color: var(--ice); }
+      .ai { margin-bottom: 1.2rem; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "../../node_modules/three/build/three.module.js",
+                   "three/addons/": "../../node_modules/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <a class="mark" href="home.html"><i aria-hidden="true"></i>Brandon Greene</a>
+    <nav aria-label="Main">
+      <a href="home.html" aria-current="page">Work</a>
+      <a href="home.html#list">Build log</a>
+      <a href="home.html#list">About</a>
+    </nav>
+    <span class="spacer"></span>
+    <button class="pause" type="button" aria-pressed="false" data-pause>Pause motion</button>
+    <button class="menu" type="button">Menu</button>
+  </header>
+
+  <main class="case">
+    <div class="stage" aria-hidden="true">
+      <canvas></canvas>
+      <!-- No GPU or no JS: the existing hologram still of the same object. -->
+      <img class="still" src="../../public/models/stills/foot-scanner.webp" alt="">
+      <div class="layer" data-layer></div>
+      <p class="caption mono muted">The calibration object. It gets 3D printed, measured with calipers, then scanned, so the scanner's error can be checked against a shape whose true dimensions are known.</p>
+      <div class="phases">
+        <span class="mono muted">Eight phases · Phase 0 gates everything else</span>
+        <ol>
+          <li class="on"><b>0</b>Measurement protocol</li>
+          <li class="on"><b>1</b>Marker mat and capture page</li>
+          <li><b>2</b>Reconstruction</li>
+          <li><b>3</b>Landmark viewer</li>
+          <li><b>4</b>Parametric generator</li>
+          <li><b>5</b>Lattice compression testing</li>
+          <li><b>6</b>Pressure validation</li>
+          <li><b>7</b>Fit iteration and writeup</li>
+        </ol>
+      </div>
+    </div>
+
+    <article class="text" style="grid-row:1;grid-column:1">
+      <div class="crumb mono"><a href="home.html">← Back to the mat</a><kbd>Esc</kbd><span class="muted">/ Station 01</span></div>
+      <span class="status status--in-progress">In progress</span>
+      <h1>Foot scanner for custom orthotics</h1>
+      <p class="sum">A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p>
+      <dl class="facts mono">
+        <dt>Started</dt><dt>Updated</dt><dt>Work</dt>
+        <dd>11 Sep 2026</dd><dd>25 Sep 2026</dd><dd>Solo</dd>
+      </dl>
+      <p class="ai">Built with Claude Code, which wrote most of the code while I directed it.</p>
+
+      <ol class="toc mono" aria-label="On this page">
+        <li><a href="#problem" aria-current="true">The problem</a></li>
+        <li><a href="#">The decision it's built around</a></li>
+        <li><a href="#">How it works</a></li>
+        <li><a href="#">What exists right now</a></li>
+        <li><a href="#">Evidence, and what I can't claim yet</a></li>
+        <li><a href="#">What I got wrong</a></li>
+        <li><a href="#">Scope and safety</a></li>
+      </ol>
+
+      <ul class="fold" aria-label="Sections">
+        <li><button type="button" aria-expanded="false">The problem</button></li>
+        <li><button type="button" aria-expanded="false">The decision it's built around</button></li>
+        <li><button type="button" aria-expanded="false">How it works</button></li>
+        <li><button type="button" aria-expanded="false">What exists right now</button></li>
+        <li><button type="button" aria-expanded="false">Evidence, and what I can't claim yet</button></li>
+        <li><button type="button" aria-expanded="false">What I got wrong</button></li>
+        <li><button type="button" aria-expanded="false">Scope and safety</button></li>
+      </ul>
+
+      <section id="problem">
+        <h2>The problem</h2>
+        <p>I have flat feet and I play tennis. Custom orthotics are made to the shape of one specific foot, and that custom fit is most of what makes them expensive.</p>
+        <p>The interesting question isn't whether a 3D printer can make an insole. It's whether the <em>measurement</em> can be made cheap enough to be worth doing.</p>
+        <blockquote>If I measure my foot ten times, how much do the answers disagree with each other?</blockquote>
+      </section>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <p>This is an engineering project about measurement and fabrication cost. It is not a medical device and is not presented as one.</p>
+    <p>Designed and coded with substantial help from Claude, an AI model. The projects are mine, and every claim on this site is checked against them.</p>
+  </footer>
+
+  <script type="module">
+    import { createWorld } from './world.js';
+    const params = new URLSearchParams(location.search);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
+    if (gl) {
+      document.documentElement.classList.add('world-on');
+      const layer = document.querySelector('[data-layer]');
+      const mk = (cls, text) => {
+        const el = document.createElement('span');
+        el.className = cls;
+        el.textContent = text;
+        layer.append(el);
+        return el;
+      };
+      const labels = {
+        dome: mk('note mono', 'Dome'),
+        ramp: mk('note mono', 'Ramp'),
+        terraces: mk('note mono', 'Two terraces'),
+        d150: mk('dim mono', '150 mm'),
+        d70: mk('dim mono', '70 mm'),
+        d35: mk('dim mono', '35 mm'),
+      };
+      const world = await createWorld(document.querySelector('.stage canvas'), {
+        mode: 'case',
+        still: reduced || params.has('still'),
+        onFrame(a) {
+          for (const k in labels) {
+            labels[k].style.left = a[k].x + 'px';
+            labels[k].style.top = a[k].y + 'px';
+          }
+        },
+      });
+      document.querySelector('[data-pause]').addEventListener('click', (e) => {
+        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        e.currentTarget.setAttribute('aria-pressed', String(on));
+        e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
+        world.setPaused(on);
+      });
+    }
+    document.documentElement.dataset.ready = '1';
+  </script>
+</body>
+</html>

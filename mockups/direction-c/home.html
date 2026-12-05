@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Brandon Greene · Direction C mock-up: Home</title>
+  <link rel="stylesheet" href="c.css">
+  <script type="importmap">
+    { "imports": { "three": "../../node_modules/three/build/three.module.js",
+                   "three/addons/": "../../node_modules/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <a class="mark" href="home.html"><i aria-hidden="true"></i>Brandon Greene</a>
+    <nav aria-label="Main">
+      <a href="#list">Work</a>
+      <a href="#list">Build log</a>
+      <a href="#list">About</a>
+    </nav>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="Browse as">
+      <button type="button" aria-pressed="true" data-view="mat">Mat</button>
+      <button type="button" aria-pressed="false" data-view="list">List</button>
+    </div>
+    <button class="pause" type="button" aria-pressed="false" data-pause>Pause motion</button>
+    <button class="menu" type="button">Menu</button>
+  </header>
+
+  <main>
+    <!-- The world only appears once WebGL has actually started (html.world-on).
+         Without it, the list below is the whole page. -->
+    <section class="world" aria-label="The scan mat: roll the ball to a station">
+      <canvas aria-hidden="true"></canvas>
+      <div class="layer" data-layer>
+        <div class="intro">
+          <span class="mono muted">The scan mat · 1:1 · millimetres</span>
+          <h1>I build hardware and software that has to work on <em>something real.</em></h1>
+          <p>Every project here sits on the printed mat my foot scanner measures against. Roll the ball to a station to open it.</p>
+          <div class="keys mono">
+            <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> roll</span>
+            <span><kbd>Tab</kbd> next station</span>
+            <span><kbd>Enter</kbd> open</span>
+          </div>
+        </div>
+
+        <div class="readout mono muted" aria-hidden="true">
+          <span>Ball x <b data-x>0</b> mm</span>
+          <span>y <b data-y>0</b> mm</span>
+        </div>
+
+        <a class="scroll-cue mono muted" href="#list">Or browse as a list ↓</a>
+
+        <!-- Pins are generated per station; the card shows the parked one. -->
+        <article class="card" data-card aria-live="polite"></article>
+
+        <div class="sheet" data-sheet>
+          <div data-sheet-body></div>
+          <div class="chips" role="group" aria-label="Stations" data-chips></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="list" id="list" aria-labelledby="list-h">
+      <header>
+        <div>
+          <span class="mono muted">Everything on the mat</span>
+          <h2 id="list-h">Work, log and the rest</h2>
+        </div>
+        <p class="lede">Everything here is labelled by status and dated. If something isn't finished, the page says so and shows the work in progress instead of a promise.</p>
+      </header>
+      <ul class="tiles">
+        <li class="tile"><a href="case.html">
+          <img src="../../public/models/stills/foot-scanner.webp" alt="">
+          <div><span class="status status--in-progress">In progress</span>
+            <h3>Foot scanner for custom orthotics</h3>
+            <p>A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.</p></div>
+        </a></li>
+        <li class="tile"><a href="#">
+          <img src="../../public/about/pieces/calibration.webp" alt="">
+          <div><span class="mono muted">Build log · 2 entries</span>
+            <h3>Build log</h3>
+            <p>Latest: Built this site, 18 Sep 2026.</p></div>
+        </a></li>
+        <li class="tile"><a href="#">
+          <img src="../../public/about/pieces/gyroid.webp" alt="">
+          <div><span class="mono muted">About</span><h3>Mathematics</h3><p>Under every project.</p></div>
+        </a></li>
+        <li class="tile"><a href="#">
+          <img src="../../public/about/pieces/ball.webp" alt="">
+          <div><span class="mono muted">About</span><h3>Tennis</h3><p>Since I was little. It's where the foot scanner started.</p></div>
+        </a></li>
+        <li class="tile"><a href="#">
+          <img src="../../public/about/pieces/knight.webp" alt="">
+          <div><span class="mono muted">About</span><h3>Chess</h3><p>Rated over-the-board tournaments and online.</p></div>
+        </a></li>
+        <li class="tile"><a href="#">
+          <img src="../../public/about/pieces/network.webp" alt="">
+          <div><span class="mono muted">About</span><h3>Machine learning</h3><p>The subject of my year-long independent study.</p></div>
+        </a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>© 2026 Brandon Greene.</p>
+    <p>Designed and coded with substantial help from Claude, an AI model. The projects are mine, and every claim on this site is checked against them.</p>
+  </footer>
+
+  <script type="module">
+    import { createWorld, STATIONS } from './world.js';
+
+    // What each station's card says. Every line is already on the site.
+    const CARDS = {
+      foot: { kicker: '<span class="status status--in-progress">In progress</span>', title: 'Foot scanner for custom orthotics',
+        body: 'A phone-based scanning pipeline for making custom foot orthotics, built because I have flat feet and play tennis.',
+        meta: 'Solo · updated 25 Sep 2026', href: 'case.html', cta: 'Open the case study' },
+      log: { kicker: '<span class="mono muted">2 entries</span>', title: 'Build log', body: 'The week-to-week work, including the parts that don\'t work yet.',
+        meta: 'Latest: Built this site, 18 Sep 2026', href: '#list', cta: 'Read the log' },
+      math: { kicker: '<span class="mono muted">About</span>', title: 'Mathematics', body: 'Under every project.', meta: '', href: '#list', cta: 'Open' },
+      tennis: { kicker: '<span class="mono muted">About</span>', title: 'Tennis', body: 'Since I was little. It\'s also where the foot scanner started, because I have flat feet.', meta: '', href: '#list', cta: 'Open' },
+      chess: { kicker: '<span class="mono muted">About</span>', title: 'Chess', body: 'Rated over-the-board tournaments and online.', meta: '', href: '#list', cta: 'Open' },
+      ml: { kicker: '<span class="mono muted">About</span>', title: 'Machine learning', body: 'The subject of my year-long independent study.', meta: '', href: '#list', cta: 'Open' },
+    };
+
+    const params = new URLSearchParams(location.search);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gl = !params.has('nogl') && !!document.createElement('canvas').getContext('webgl2');
+    const phone = matchMedia('(max-width: 700px)').matches;
+
+    if (gl) {
+      document.documentElement.classList.add('world-on');
+      const layer = document.querySelector('[data-layer]');
+      const card = document.querySelector('[data-card]');
+      const pins = {};
+      for (const s of STATIONS) {
+        const b = document.createElement('button');
+        b.className = 'pin';
+        b.type = 'button';
+        b.innerHTML = `<b>${s.n}</b><span>${s.name}</span>`;
+        b.setAttribute('aria-label', `Roll to ${s.name}`);
+        b.addEventListener('click', () => world.park(s.id));
+        b.addEventListener('focus', () => world.park(s.id));
+        layer.append(b);
+        pins[s.id] = b;
+      }
+      const chips = document.querySelector('[data-chips]');
+      for (const s of STATIONS) {
+        const c = document.createElement('button');
+        c.type = 'button';
+        c.textContent = s.name;
+        c.dataset.id = s.id;
+        c.addEventListener('click', () => world.park(s.id));
+        chips.append(c);
+      }
+
+      let shown = null;
+      const x = document.querySelector('[data-x]'), y = document.querySelector('[data-y]');
+      let world;
+      world = await createWorld(document.querySelector('.world canvas'), {
+        mode: 'home',
+        still: reduced || params.has('still'),
+        onFrame(a) {
+          const id = a.active;
+          for (const s of STATIONS) {
+            const p = pins[s.id];
+            p.style.left = a[s.id].x + 'px';
+            p.style.top = a[s.id].y + 'px';
+            p.hidden = !phone && s.id === id;
+          }
+          x.textContent = a.ballMm.x;
+          y.textContent = a.ballMm.y;
+          if (id) {
+            card.style.left = a[id].x + 'px';
+            card.style.top = a[id].y + 'px';
+            card.hidden = false;
+          } else card.hidden = true;
+          if (id !== shown) {
+            shown = id;
+            const c = CARDS[id];
+            if (!c) return;
+            card.innerHTML = `<div class="kicker">${c.kicker}<span class="mono muted">Station ${STATIONS.find((s) => s.id === id).n}</span></div>
+              <h2>${c.title}</h2><p>${c.body}</p>
+              <div class="kicker"><a class="open" href="${c.href}">${c.cta} <kbd>Enter</kbd></a><span class="meta">${c.meta.replace(' · ', '<br>')}</span></div>`;
+            document.querySelector('[data-sheet-body]').innerHTML = `<div class="row"><div>${c.kicker}<h2>${c.title}</h2>
+              <span class="meta muted" style="font-size:.8rem">${c.meta || c.body}</span></div><a class="open" href="${c.href}">Open</a></div>`;
+            chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+          }
+        },
+      });
+
+      document.querySelector('[data-pause]').addEventListener('click', (e) => {
+        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        e.currentTarget.setAttribute('aria-pressed', String(on));
+        e.currentTarget.textContent = on ? 'Play motion' : 'Pause motion';
+        world.setPaused(on);
+      });
+      document.querySelectorAll('[data-view]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (b.dataset.view === 'list') document.getElementById('list').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+        })
+      );
+      document.documentElement.dataset.ready = '1';
+    } else {
+      document.documentElement.dataset.ready = '1';
+    }
+  </script>
+</body>
+</html>
