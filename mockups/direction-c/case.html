@@ -12,7 +12,10 @@
        reading, so the only motion is the object's slow turn, which Pause stops. */
     .case { display: grid; grid-template-columns: minmax(28rem, 40%) 1fr; min-height: 100vh; }
     .case .text { padding: 6rem 2.5rem 3rem 2.5rem; border-right: 1px solid var(--hairline); background: rgb(5 6 10 / 0.6); }
-    .stage { position: sticky; top: 0; height: 100vh; }
+    /* The stage comes after the text in the page, so a screen reader reaches the
+       heading first; the grid still puts it on the right (and on top on phones). */
+    .case .text { grid-column: 1; grid-row: 1; }
+    .stage { position: sticky; top: 0; height: 100vh; grid-column: 2; grid-row: 1; }
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .stage .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8rem 4rem; }
     .world-on .stage .still { display: none; }
@@ -51,7 +54,8 @@
 
     .sections section { margin-bottom: 2.2rem; }
     @media (max-width: 700px) {
-      .case { display: block; }
+      .case { display: flex; flex-direction: column; }
+      .stage { order: -1; }
       .stage { position: relative; height: 52svh; }
       .case .text { padding: 1.25rem 1.1rem 2rem; border: 0; }
       .phases, .caption, .toc, .ai-wide { display: none; }
@@ -91,30 +95,7 @@
   </header>
 
   <main class="case">
-    <div class="stage">
-      <canvas aria-hidden="true"></canvas>
-      <!-- No GPU or no JS: the existing hologram still of the same object. -->
-      <img class="still" src="../../public/models/stills/foot-scanner.webp" alt="">
-      <div class="layer" data-layer aria-hidden="true"></div>
-      <p class="caption mono muted">The calibration object. It gets 3D printed, measured with calipers, then scanned, so the scanner's error can be checked against a shape whose true dimensions are known.</p>
-      <!-- Phase names only: the published status table is out of date (NEXT.md),
-           so this strip makes no claim about which phases are done. -->
-      <div class="phases">
-        <span class="mono muted" id="phases-h">Eight phases · Phase 0 gates everything else</span>
-        <ol aria-labelledby="phases-h">
-          <li class="first"><b>0</b>Measurement protocol</li>
-          <li><b>1</b>Marker mat and capture page</li>
-          <li><b>2</b>Reconstruction</li>
-          <li><b>3</b>Landmark viewer</li>
-          <li><b>4</b>Parametric generator</li>
-          <li><b>5</b>Lattice compression testing</li>
-          <li><b>6</b>Pressure validation</li>
-          <li><b>7</b>Fit iteration and writeup</li>
-        </ol>
-      </div>
-    </div>
-
-    <article class="text" style="grid-row:1;grid-column:1">
+    <article class="text">
       <div class="crumb mono"><a href="home.html">← Back to the mat</a><kbd>Esc</kbd><span class="muted">/ Station 01</span></div>
       <span class="status status--in-progress">In progress</span>
       <h1>Foot scanner for custom orthotics</h1>
@@ -128,15 +109,16 @@
 
       <ol class="toc mono" aria-label="On this page">
         <li><a href="#s1" aria-current="true">The problem</a></li>
-        <li><a href="#s2">The decision it's built around</a></li>
+        <li><a href="#s2">The decision the project is built around</a></li>
         <li><a href="#s3">How it works</a></li>
         <li><a href="#s4">What exists right now</a></li>
         <li><a href="#s5">Evidence, and what I can't claim yet</a></li>
-        <li><a href="#s6">What I got wrong</a></li>
         <li><a href="#s7">Scope and safety</a></li>
       </ol>
 
-      <!-- Excerpts from content/projects/foot-scanner.md, word for word. On phones
+      <!-- Whole sentences from content/projects/foot-scanner.md, word for word,
+           some sections cut short. "What I got wrong" is left out: the source marks
+           it CHECK, to be confirmed by Brandon. On phones
            each section folds behind its heading (the script below); without
            JavaScript they stay open, so the page is still complete. -->
       <div class="sections" data-sections>
@@ -146,7 +128,7 @@
           <p>The interesting question isn't whether a 3D printer can make an insole — it obviously can. It's whether the <em>measurement</em> can be made cheap enough to be worth doing.</p>
         </section>
         <section id="s2">
-          <h2>The decision it's built around</h2>
+          <h2>The decision the project is built around</h2>
           <p>Before building anything that produces an insole, I'm answering a narrower question first:</p>
           <blockquote>If I measure my foot ten times, how much do the answers disagree with each other?</blockquote>
           <p>That check is Phase 0, and it gates everything else.</p>
@@ -157,15 +139,15 @@
         </section>
         <section id="s4">
           <h2>What exists right now</h2>
-          <p>A working local web app with two sides, served from my own computer: a scan page for the person being fitted, and a studio page for me.</p>
+          <p>A working local web app with two sides, served from my own computer:</p>
+          <ul>
+            <li><strong>A scan page</strong> for the person being fitted — safety confirmations, guided capture with an on-screen arrow, spoken cues and sounds for where to move next, and a break-in guide.</li>
+            <li><strong>A studio page</strong> for me — incoming submissions with photos and scan quality, status tracking, and the Phase 0 research capture tools. It only answers my own computer, or my phone via a private link.</li>
+          </ul>
         </section>
         <section id="s5">
           <h2>Evidence, and what I can't claim yet</h2>
           <p><strong>There is no repeatability or accuracy number for this project yet.</strong> The tests prove the mathematics is implemented correctly. They say nothing about whether a phone camera and a printed mat can measure a real foot well enough to build from.</p>
-        </section>
-        <section id="s6">
-          <h2>What I got wrong</h2>
-          <p><strong>I assumed printers print at the size you ask for.</strong> They don't. That's what the 100 mm check bar is for.</p>
         </section>
         <section id="s7">
           <h2>Scope and safety</h2>
@@ -173,6 +155,29 @@
         </section>
       </div>
     </article>
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas>
+      <!-- No GPU or no JS: the existing hologram still of the same object. -->
+      <img class="still" src="../../public/models/stills/foot-scanner.webp" alt="">
+      <div class="layer" data-layer aria-hidden="true"></div>
+      <p class="caption mono muted">The calibration object. It gets 3D printed, measured with calipers, then scanned, so the scanner's error can be checked against a shape whose true dimensions are known.</p>
+      <!-- Phase names only: the published status table is out of date (NEXT.md),
+           so this strip makes no claim about which phases are done. -->
+      <div class="phases">
+        <span class="mono muted" id="phases-h">Eight phases · Phase 0 gates everything else</span>
+        <ol aria-labelledby="phases-h">
+          <li class="first"><b>0</b>Measurement protocol and repeatability study</li>
+          <li><b>1</b>Marker mat and guided capture page</li>
+          <li><b>2</b>Reconstruction and accuracy study</li>
+          <li><b>3</b>Landmark viewer</li>
+          <li><b>4</b>Parametric generator and zonal lattice</li>
+          <li><b>5</b>Lattice compression testing</li>
+          <li><b>6</b>Pressure validation</li>
+          <li><b>7</b>Fit iteration and writeup</li>
+        </ol>
+      </div>
+    </div>
+
   </main>
 
   <footer class="foot">
@@ -204,7 +209,10 @@
         d70: mk('dim mono', '70 mm'),
         d35: mk('dim mono', '35 mm'),
       };
-      const world = await createWorld(document.querySelector('.stage canvas'), {
+      // Wired before the scene loads, so it shows the remembered state at once.
+      let world = null;
+      pauseButton(document.querySelector('[data-pause]'), (p) => world?.setPaused(p));
+      world = await createWorld(document.querySelector('.stage canvas'), {
         mode: 'case',
         still: reduced || params.has('still'),
         paused: motionPaused(),
@@ -215,26 +223,43 @@
           }
         },
       });
-      pauseButton(document.querySelector('[data-pause]'), (p) => world?.setPaused(p));
+
     }
-    // Phones: each section folds behind its heading, which becomes a button.
-    if (matchMedia('(max-width: 700px)').matches) {
-      document.querySelectorAll('[data-sections] section').forEach((sec, i) => {
+    // Phones: each section folds behind its heading, which becomes a button. It
+    // follows the width, so turning a phone to landscape unfolds everything, and a
+    // link to a section opens it.
+    const narrow = matchMedia('(max-width: 700px)');
+    const sections = [...document.querySelectorAll('[data-sections] section')];
+    function fold(on) {
+      for (const sec of sections) {
         const h = sec.querySelector('h2');
         const body = [...sec.children].filter((el) => el !== h);
+        const title = h.dataset.title ?? (h.dataset.title = h.textContent);
+        if (!on) {
+          h.replaceChildren(title);
+          body.forEach((el) => (el.hidden = false));
+          continue;
+        }
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = h.textContent;
+        b.textContent = title;
         b.setAttribute('aria-expanded', 'false');
-        h.replaceChildren(b);
-        body.forEach((el) => (el.hidden = true));
         b.addEventListener('click', () => {
           const open = b.getAttribute('aria-expanded') !== 'true';
           b.setAttribute('aria-expanded', String(open));
           body.forEach((el) => (el.hidden = !open));
         });
-      });
+        h.replaceChildren(b);
+        body.forEach((el) => (el.hidden = true));
+        if (location.hash === '#' + sec.id) b.click();
+      }
     }
+    fold(narrow.matches);
+    narrow.addEventListener('change', (e) => fold(e.matches));
+    addEventListener('hashchange', () => {
+      const b = narrow.matches && document.querySelector(`${location.hash} h2 button[aria-expanded='false']`);
+      b?.click();
+    });
 
     // Esc goes back to the mat, as the breadcrumb says.
     addEventListener('keydown', (e) => {

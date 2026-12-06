@@ -264,7 +264,9 @@ footer.foot p { margin: 0; }
   .tiles { grid-template-columns: 1fr; }
   /* Phones: top-level pages are pictures and short labels; the sentences are one
      tap down, on the page each tile opens. */
-  .list .lede, .tile p { display: none; }
+  /* Only where a tile opens a page that holds the sentence; the others keep their
+     one short line, or it couldn't be reached at all. */
+  .world-on .list .lede, .tile a:not([href='#']) p { display: none; }
   .tile a { grid-template-columns: 4.5rem 1fr; }
   .tile img { width: 4.5rem; height: 4.5rem; }
   .sheet-empty { margin: 0.2rem 0 0; color: var(--mist); font-size: 0.92rem; }

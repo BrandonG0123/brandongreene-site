@@ -58,9 +58,11 @@ a Controls panel and Back to start; and a quiet roll-and-bounce sound, off by de
   claim. The footer AI line is kept; the case study also carries "Built with
   Claude Code, which wrote most of the code while I directed it", which NEXT.md
   records as Brandon's own answer (16 Oct) for the foot scanner's AI disclosure,
-  and the not-a-medical-device line. The case study's section texts are excerpts
-  from `content/projects/foot-scanner.md`, word for word. The phase strip shows
-  phase names only: the published status table is out of date, so it claims none.
+  and the not-a-medical-device line. The case study's sections are whole sentences
+  from `content/projects/foot-scanner.md`, word for word, some cut short; "What I
+  got wrong" is left out because the source marks it to be confirmed by Brandon.
+  The phase strip shows the phase names only: the published status table is out
+  of date, so it claims none.
 - **Privacy**: no foot anywhere; only the calibration object.
 - **Fallbacks**: without JS or WebGL (`?nogl`) the page is the list of six tiles
   with the existing stills, and the Mat/List and Pause controls disappear. Reduced

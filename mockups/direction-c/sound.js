@@ -60,7 +60,7 @@ export function createSound() {
       on = value;
       store(on ? 'on' : 'off');
       if (on && !ctx) start();
-      if (ctx) (on ? ctx.resume() : ctx.suspend());
+      if (ctx) (on ? ctx.resume() : ctx.suspend()).catch(() => {});
     },
     /** Call from the reader's clicks, taps and keys: starts a remembered "on".
      *  A phone may create the context suspended on a touch that doesn't count as
@@ -68,7 +68,7 @@ export function createSound() {
     unlock() {
       if (!on) return;
       if (!ctx) start();
-      if (ctx.state !== 'running') ctx.resume();
+      if (ctx.state !== 'running') ctx.resume().catch(() => {}); // refused: the next gesture tries again
     },
     get running() {
       return !!ctx && ctx.state === 'running';

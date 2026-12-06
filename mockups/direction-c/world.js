@@ -509,10 +509,10 @@ async function build(canvas, { mode = 'home', still = false, paused: startPaused
   const cam = { yaw: 0 };
 
   function framing(which, aspect) {
-    // On case.html the canvas is only the right-hand column, so its own aspect
-    // says nothing about the layout; ask the page width instead, or the case
-    // study would open at a different size from the dive's last frame.
-    const wide = mode === 'case' ? !matchMedia('(max-width: 700px)').matches : aspect > 1;
+    // Both pages ask the page width, the same breakpoint as the CSS: the canvas's
+    // own aspect differs between them (on case.html it is only the right-hand
+    // column), and the dive's last frame must match the case study's first.
+    const wide = !matchMedia('(max-width: 700px)').matches;
     if (which === 'home')
       return { look: new THREE.Vector3(wide ? 0 : -150, 0, wide ? -110 : 60), half: wide ? 500 : 560, yaw: 0.62, pitch: 0.82, fx: 0.5, fy: 0.5 };
     const s = at('foot');
@@ -583,6 +583,7 @@ async function build(canvas, { mode = 'home', still = false, paused: startPaused
       trailDots.material.opacity = 1 - THREE.MathUtils.clamp(diveP / 0.6, 0, 1);
       speedNow = dt ? step.length() / dt : 0; // the roll sound follows the ball aside
     } else if (mode === 'home') {
+      trailDots.material.opacity = 1;
       if (!paused && !still) stepPhysics(dt);
       else stepInstant();
       updateActive();

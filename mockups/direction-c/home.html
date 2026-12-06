@@ -199,16 +199,23 @@
       const sound = createSound();
       let world = null;
 
+      // A pin's name starts with what it shows (number and name), then says what
+      // pressing it does: open the station the ball is at, or roll to another.
+      const label = (b, st, here) => b.setAttribute('aria-label', `${st.n} ${st.name}, ${here ? 'open' : 'roll here'}`);
       const pins = {};
       for (const s of STATIONS) {
         const b = document.createElement('button');
         b.className = 'pin';
         b.type = 'button';
-        b.innerHTML = `<b>${s.n}</b><span>${s.name}</span>`;
-        b.setAttribute('aria-label', `Roll to ${s.name}`);
+        b.innerHTML = `<b>${s.n}</b> <span>${s.name}</span>`;
+        label(b, s, false);
         // Tabbing to a pin rolls the ball there; Enter then opens it. With a mouse,
         // the first click rolls there and a second click opens.
-        b.addEventListener('focus', () => b.matches(':focus-visible') && world?.park(s.id));
+        b.addEventListener('focus', () => {
+          if (!b.matches(':focus-visible')) return;
+          label(b, s, true); // focusing rolls there, so Enter will open it: say so first
+          world?.park(s.id);
+        });
         b.addEventListener('click', () => (world?.active?.id === s.id ? open(s.id) : world?.park(s.id)));
         layer.append(b);
         pins[s.id] = b;
@@ -239,6 +246,12 @@
         if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         open(a.dataset.station);
+      });
+
+      // Wired before the scene loads, so it shows the remembered state at once.
+      pauseButton(document.querySelector('[data-pause]'), (p) => {
+        paused = p;
+        world?.setPaused(p);
       });
 
       let shown = null;
@@ -283,7 +296,7 @@
             chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
             // A pin's name says what pressing it does: open the station the ball is
             // at, or roll to any other.
-            for (const st of STATIONS) pins[st.id].setAttribute('aria-label', `${st.id === id ? 'Open' : 'Roll to'} ${st.name}`);
+            for (const st of STATIONS) label(pins[st.id], st, st.id === id);
             if (!c) {
               // Between stations the sheet says so, rather than offering the last one.
               document.querySelector('[data-sheet-body]').innerHTML = '<p class="sheet-empty">Roll the ball to a station, or pick one below.</p>';
@@ -322,10 +335,7 @@
             world.reset();
           })
         );
-        pauseButton(document.querySelector('[data-pause]'), (p) => {
-          paused = p;
-          world.setPaused(p);
-        });
+
         const soundButtons = document.querySelectorAll('[data-sound]');
         soundButtons.forEach((o) => o.setAttribute('aria-pressed', String(sound.on)));
         // A remembered "on" can only start from a real gesture; try on each one
