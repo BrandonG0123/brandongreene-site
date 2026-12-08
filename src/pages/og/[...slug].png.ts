@@ -22,7 +22,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
     {
       params: { slug: 'default' },
       props: {
-        title: 'I build hardware and software that has to work on something real.',
+        title: 'I build hardware and software that has to work on something real',
         facts: 'Projects, dated build log, résumé',
       },
     },

@@ -208,6 +208,9 @@ const transcript = voice
   }
   .intro__nav a {
     display: grid;
+    /* Start-aligned rows, so every tile's name sits on one line under its
+       picture even when a neighbour's note wraps to two lines. */
+    align-content: start;
     gap: var(--space-1);
     height: 100%;
     padding: var(--space-4);
@@ -226,15 +229,14 @@ const transcript = voice
   .intro__still img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
   .intro__label {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 500;
     font-size: var(--step-0);
     letter-spacing: -0.01em;
   }
   .intro__note {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
     color: var(--fg-muted);
   }
 
@@ -321,8 +323,7 @@ const transcript = voice
     left: clamp(var(--space-5), 4vw, var(--space-7));
     margin: 0;
     font-family: var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     pointer-events: none;
   }
   .intro--live .intro__caption {
@@ -376,8 +377,7 @@ const transcript = voice
     color: var(--frost);
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     cursor: pointer;
   }
   .intro__btn:hover { border-color: var(--ice); color: var(--ice); }

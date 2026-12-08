@@ -20,7 +20,6 @@ const fmt = (d: Date) =>
 <Base
   title="Build log"
   description="Dated entries showing work in progress across Brandon Greene's projects."
-  ambient
 >
   <div class="wrap sheet">
 
@@ -117,8 +116,7 @@ const fmt = (d: Date) =>
   .logline__ink {
     position: absolute;
     inset: 0;
-    background: linear-gradient(var(--accent), color-mix(in srgb, var(--violet) 80%, var(--accent)));
-    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+    background: var(--accent);
     transform-origin: top;
   }
   :global(.logline--live) .logline__ink { transform: scaleY(0); }
@@ -143,15 +141,14 @@ const fmt = (d: Date) =>
   :global(.logline--live) .logline__entry.is-lit .logline__node {
     background: var(--accent);
     border-color: var(--accent);
-    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 18%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
+    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 18%, transparent);
     transform: scale(1);
   }
 
   .logline__date {
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     color: var(--accent);
   }
   .logline__title { font-size: var(--step-3); line-height: 1.1; margin: var(--space-2) 0 var(--space-3); }
@@ -159,8 +156,7 @@ const fmt = (d: Date) =>
     margin: 0 0 var(--space-4);
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
   }
   .logline__body { max-width: var(--measure); }
   .logline__body > :last-child { margin-bottom: 0; }
