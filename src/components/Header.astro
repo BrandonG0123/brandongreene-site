@@ -56,7 +56,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
   import { motionPaused, onMotionChange, setMotionPaused } from '../scripts/motion-pref';
 
   // ---- Pause motion -------------------------------------------------------
-  // One switch for everything that moves on its own (the hero, the intro, the band); the
+  // The switch pauses the home page's hero, the one thing that moves on its own; the
   // choice is remembered. WCAG 2.2.2.
   const motionBtn = document.querySelector<HTMLButtonElement>('[data-motion-switch]');
   const syncMotion = () => motionBtn?.setAttribute('aria-pressed', String(motionPaused()));

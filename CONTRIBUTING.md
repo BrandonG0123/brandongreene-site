@@ -206,7 +206,7 @@ each project's real viewer.
   stills, so the 3D never shows up in CI's axe or Lighthouse runs. Test the live
   path locally with Playwright and
   `--use-angle=metal --enable-gpu --ignore-gpu-blocklist`, which uses the Mac's GPU.
-- New decorative text (the kinetic band, the wordmark) is still a claim. Every
+- New decorative text (the kinetic band, the About intro's labels) is still a claim. Every
   word must be something Brandon actually does.
 
 ## Checks
