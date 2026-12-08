@@ -1,6 +1,6 @@
 /**
  * One "pause motion" choice for the whole site, remembered across visits.
- * The header's switch, the hero's own Pause button and the ambient drift all
+ * The header's switch and the hero's own Pause button both
  * read and write it, so pausing anywhere pauses everything.
  *
  * Stored on <html data-motion="paused|playing"> (set before first paint by the

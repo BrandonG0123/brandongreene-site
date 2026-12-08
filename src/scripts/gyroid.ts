@@ -370,8 +370,8 @@ export function initGyroid(section: HTMLElement) {
       pauseBtn.textContent = userPaused ? 'Play motion' : 'Pause motion';
     };
 
-    // One choice for the whole site: this button, the header's switch and the
-    // ambient drift all follow it.
+    // One choice for the whole site: this button and the
+    // header both follow it.
     onMotionChange((p) => { userPaused = p; syncButton(); p ? stop() : play(); });
     pauseBtn?.addEventListener('click', () => setMotionPaused(!userPaused));
 

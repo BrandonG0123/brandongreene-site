@@ -43,7 +43,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
       <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">
         Reading mode
       </button>
-      {/* Only on pages with ambient motion (Base's `ambient`); see Drift.astro. */}
+      {/* Only on pages with motion of their own (Base's `ambient`: the home page, for the hero). */}
       <button class="theme-toggle motion-toggle" type="button" data-motion-switch aria-pressed="false">
         <span class="motion-toggle__icon" aria-hidden="true"></span>
         Pause motion
@@ -56,7 +56,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
   import { motionPaused, onMotionChange, setMotionPaused } from '../scripts/motion-pref';
 
   // ---- Pause motion -------------------------------------------------------
-  // One switch for everything that moves on its own (the hero, the drift); the
+  // The switch pauses the home page's hero, the one thing that moves on its own; the
   // choice is remembered. WCAG 2.2.2.
   const motionBtn = document.querySelector<HTMLButtonElement>('[data-motion-switch]');
   const syncMotion = () => motionBtn?.setAttribute('aria-pressed', String(motionPaused()));
@@ -121,8 +121,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
     gap: var(--space-2);
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     color: var(--fg);
     background: transparent;
     border: 1px solid var(--rule);
@@ -171,6 +170,8 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
       letter-spacing: -0.01em;
     }
     :global(.nav-js.nav-open) .theme-toggle { justify-self: start; }
+    /* Stacked in the menu, the divider beside the links has nothing to divide. */
+    :global(.nav-js.nav-open) .site-nav + .theme-toggle { border-left: 0; padding-left: var(--space-1); }
   }
 
   @media (prefers-reduced-motion: reduce) {
