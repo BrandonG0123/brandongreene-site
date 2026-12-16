@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+
+// Pieces of writing from English class, newest first. Each one is Brandon's own
+// text, published as he wrote it.
+const pieces = [
+  {
+    href: '/english/my-summer-moment',
+    title: 'My Summer Moment',
+    blurb: 'Setting up a Minecraft server for my friends, and the console line that made it worth it.',
+  },
+];
+---
+
+<Base title="English work" description="Writing Brandon Greene did for English class.">
+  <div class="wrap">
+    <div class="column english">
+      <header class="english-head">
+        <h1>English work</h1>
+        <p class="mono-label">Writing from English class</p>
+      </header>
+
+      <ul class="english-list">
+        {
+          pieces.map((p) => (
+            <li>
+              <a href={p.href}>{p.title}</a>
+              <p>{p.blurb}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .english { margin-inline: auto; padding-block: var(--space-7) var(--space-8); }
+  .english-head { border-bottom: 2px solid var(--rule); padding-bottom: var(--space-4); margin-bottom: var(--space-5); }
+  .english-head h1 { margin-bottom: var(--space-2); }
+  .english-list { list-style: none; padding: 0; margin: 0; }
+  .english-list li { padding-block: var(--space-4); border-bottom: 1px solid var(--hairline); }
+  .english-list a { font-size: var(--step-1); font-weight: 700; }
+  .english-list p { margin: var(--space-2) 0 0; color: var(--fg-muted); }
+</style>
