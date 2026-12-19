@@ -132,8 +132,7 @@ const excerpt = (body = '') => {
     gap: var(--space-5);
     font-family: var(--font-mono);
     font-size: 0.85rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
   }
 
   .timeline__track { position: relative; }
@@ -154,8 +153,7 @@ const excerpt = (body = '') => {
   .timeline__ink {
     position: absolute;
     inset: 0;
-    background: linear-gradient(var(--accent), color-mix(in srgb, var(--violet) 80%, var(--accent)));
-    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+    background: var(--accent);
     transform-origin: top;
     transform: scaleY(1);
   }
@@ -188,15 +186,14 @@ const excerpt = (body = '') => {
   :global(.timeline--live) .timeline__entry.is-lit .timeline__node {
     background: var(--accent);
     border-color: var(--accent);
-    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 18%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
+    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 18%, transparent);
     transform: scale(1);
   }
 
   .timeline__date {
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     color: var(--accent);
   }
   .timeline__entry-title {
@@ -215,9 +212,8 @@ const excerpt = (body = '') => {
     display: inline-block;
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
     color: var(--fg-muted);
     border: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
     padding: var(--space-1) var(--space-2);

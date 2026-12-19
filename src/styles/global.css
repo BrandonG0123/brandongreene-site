@@ -28,7 +28,6 @@
   --fg-muted: var(--mist);
   --accent: var(--ice);
   --markup: var(--signal);
-  --glow: 0 0 0.5em color-mix(in srgb, var(--ice) 55%, transparent);
 
   /* Type: a wide futuristic display face, a body face drawn by the Braille
      Institute for legibility, and a mono that reads as instrumentation. */
@@ -77,7 +76,6 @@
   --rule: #8C857A;
   --hairline: #D5CEC3;
   --ball: #4E6B00;   /* optic yellow is unreadable on paper; a deep court green 5.73:1 */
-  --glow: none;
 }
 
 /* ==========================================================================
@@ -136,11 +134,11 @@ body {
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.15;
   text-wrap: balance;
   margin: 0 0 var(--space-4);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 /* Phones: a smaller reading scale. The top-level pages carry little text on a
@@ -229,9 +227,8 @@ table {
 th, td { overflow-wrap: break-word; }
 thead th {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   color: var(--fg-muted);
   font-weight: 400;
   border-bottom: 1px solid var(--rule);
@@ -287,26 +284,6 @@ body::after {
 }
 :root[data-theme='light'] body::after { opacity: 0.035; filter: invert(1); }
 
-/* Cursor light: a soft glow that drifts behind the content after the pointer.
-   It sits below every section's own background, so it only shows in the open
-   dark space between them. */
-.cursor-glow {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 44rem;
-  height: 44rem;
-  margin: -22rem 0 0 -22rem;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ice) 9%, transparent), color-mix(in srgb, var(--violet) 5%, transparent) 55%, transparent);
-  opacity: 0;
-  transition: opacity 0.8s;
-  will-change: transform;
-}
-.cursor-glow.is-on { opacity: 1; }
-:root[data-theme='light'] .cursor-glow { display: none; }
 
 /* ==========================================================================
    Utilities
@@ -340,8 +317,7 @@ body::after {
 .mono-label {
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--fg-muted);
 }
 
@@ -418,23 +394,24 @@ body::after {
     white-space: normal;
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     color: var(--fg-muted);
     margin: 0 0 var(--space-4);
   }
 }
 
-.rail dl { margin: 0; display: grid; gap: var(--space-3); }
+/* Each label sits close to its own value and further from the pair above,
+   so the rail reads as pairs rather than an even column of lines. */
+.rail dl { margin: 0; display: grid; gap: 0; }
+.rail dt:not(:first-of-type) { margin-top: var(--space-4); }
 .rail dt {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   color: var(--fg-muted);
 }
 .rail dd {
-  margin: 0;
+  margin: var(--space-1) 0 0;
   font-family: var(--font-mono);
   font-size: var(--step--1);
   line-height: 1.4;
@@ -529,8 +506,7 @@ body::after {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--fg-muted);
 }
 .chapter-label span {
@@ -565,29 +541,28 @@ body::after {
   padding: 0 var(--space-5);
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   text-decoration: none;
   color: var(--fg);
   border: 1px solid var(--rule);
   background: color-mix(in srgb, var(--surface) 60%, transparent);
-  transition: border-color 0.25s, color 0.25s, box-shadow 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+  transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background-color 0.2s var(--ease-out), transform 0.12s var(--ease-out);
 }
 .btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-  box-shadow: var(--glow);
 }
+.btn:active { transform: scale(0.98); }
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
   font-weight: 600;
 }
+/* A small step toward the text colour on hover, not a glow. */
 .btn--primary:hover {
   color: var(--bg);
-  box-shadow: 0 0 1.6rem color-mix(in srgb, var(--accent) 55%, transparent);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 86%, var(--fg));
 }
 :root[data-theme='light'] .btn--primary { color: #FFFFFF; }
 
@@ -602,8 +577,7 @@ body::after {
   gap: 0.5ch;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -643,9 +617,8 @@ body::after {
 }
 .title-block dt {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   color: var(--fg-muted);
   margin-bottom: var(--space-1);
 }
@@ -748,9 +721,8 @@ body::after {
 .placeholder-flag {
   margin: var(--space-2) 0 0;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   color: var(--markup);
   border: 1px dashed var(--markup);
   padding: var(--space-1) var(--space-2);
@@ -871,12 +843,21 @@ body::after {
   font-family: var(--font-mono);
   font-size: var(--step--1);
   background: transparent;
-  color: var(--fg);
-  border: 1px solid var(--rule);
-  padding: var(--space-1) var(--space-3);
+  color: var(--fg-muted);
+  border: 0;
+  min-height: 24px;
+  padding: 0 var(--space-1);
   cursor: pointer;
+  transition: color 0.2s var(--ease-out);
 }
-.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle:hover,
+.theme-toggle[aria-pressed='true'] { color: var(--fg); }
+/* Settings, not pages: a hairline sets the two switches apart from the links,
+   so they read as quiet text instead of a second row of buttons. */
+.site-nav + .theme-toggle {
+  padding-left: var(--space-4);
+  border-left: 1px solid color-mix(in srgb, var(--rule) 40%, transparent);
+}
 
 /* ==========================================================================
    Print — the résumé must come out as one clean page

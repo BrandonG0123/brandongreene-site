@@ -24,7 +24,7 @@ const cm = Array.from({ length: 64 }, (_, i) => i);
 
 <div class="band" data-band aria-hidden="true">
   <div class="band__row" data-band-row data-dir="1">
-    {loop(rowA).map((w, i) => <span class:list={['band__word', { 'band__word--outline': i % 2 }]}>{w}<i>✦</i></span>)}
+    {loop(rowA).map((w, i) => <span class:list={['band__word', { 'band__word--quiet': i % 2 }]}>{w}<i /></span>)}
   </div>
   <div class="band__tape">
     <div class="band__ticks" data-band-tape>
@@ -33,7 +33,7 @@ const cm = Array.from({ length: 64 }, (_, i) => i);
     <span class="band__hair" />
   </div>
   <div class="band__row band__row--b" data-band-row data-dir="-1">
-    {loop(rowB).map((w, i) => <span class:list={['band__word', { 'band__word--outline': !(i % 2) }]}>{w}<i>✦</i></span>)}
+    {loop(rowB).map((w) => <span class="band__word">{w}<i /></span>)}
   </div>
 </div>
 
@@ -145,7 +145,6 @@ const cm = Array.from({ length: 64 }, (_, i) => i);
     bottom: -1px;
     width: 2px;
     background: var(--signal);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--signal) 70%, transparent);
   }
 
   .band__word {
@@ -154,26 +153,25 @@ const cm = Array.from({ length: 64 }, (_, i) => i);
     gap: 0.5em;
     padding-right: 0.5em;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 500;
     font-size: clamp(2.2rem, 1rem + 5vw, 5.6rem);
     line-height: 1.05;
     letter-spacing: -0.03em;
     white-space: nowrap;
     color: var(--fg);
   }
+  /* Between words, a graduation mark like the tape's own centimetre ticks:
+     the band's separator comes from the same ruler, not from a sparkle. */
   .band__word i {
-    font-style: normal;
-    font-size: 0.45em;
-    color: var(--accent);
+    display: block;
+    width: 2px;
+    height: 0.5em;
+    margin-left: 0.25em;
+    background: var(--rule);
   }
-  .band__word--outline {
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
-  }
+  /* Alternate words step down to the secondary text colour for rhythm. */
+  .band__word--quiet { color: var(--fg-muted); }
   .band__row--b .band__word { font-size: clamp(1.6rem, 0.8rem + 3.2vw, 3.6rem); color: var(--fg-muted); }
-  .band__row--b .band__word--outline { color: transparent; -webkit-text-stroke-color: var(--rule); }
 
-  /* Light reading mode: outlines in ink rather than glow. */
-  :root[data-theme='light'] .band__word--outline { -webkit-text-stroke-color: var(--fg); }
   :root[data-theme='light'] .band__tape { background: color-mix(in srgb, var(--ball) 10%, var(--bg)); }
 </style>

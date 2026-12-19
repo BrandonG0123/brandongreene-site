@@ -328,10 +328,10 @@ export function createRenderer(
     // Phase readout and progress bar, top-left of the stage.
     let phase = PHASES[0][1];
     for (const [t, name] of PHASES) if (progress >= t) phase = name;
-    ctx.font = `600 ${Math.max(11, Math.round(H * 0.018))}px "IBM Plex Mono", ui-monospace, monospace`;
+    ctx.font = `400 ${Math.max(11, Math.round(H * 0.018))}px "IBM Plex Mono", ui-monospace, monospace`;
     ctx.fillStyle = colours.fg;
     ctx.textAlign = 'right';
-    ctx.fillText(phase.toUpperCase(), W - 24, 40);
+    ctx.fillText(phase, W - 24, 40);
     ctx.fillStyle = colours.rule;
     ctx.fillRect(W - 184, 52, 160, 2);
     ctx.fillStyle = colours.ice;

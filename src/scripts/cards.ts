@@ -1,9 +1,12 @@
 /**
- * Project cards: staggered reveal on entry, a spotlight that follows the
- * pointer, and a spring-physics tilt.
+ * Project cards: a short staggered rise on entry, and the live 3D model in
+ * place of the still once the reader moves a mouse.
  *
- * Built on Motion (motion.dev): inView for entry, springs for the tilt, and a
- * short stagger for cards that arrive together. Everything here is decoration
+ * The card itself stays put under the pointer (no tilt, no spotlight): the
+ * model inside it is what moves, so that is where the eye goes.
+ *
+ * Built on Motion (motion.dev): inView for entry, with a short stagger for
+ * cards that arrive together. Everything here is decoration
  * on top of a plain, fully working list — with JavaScript off or reduced motion
  * on, the cards are simply there.
  */
@@ -15,16 +18,6 @@ export function initCards(root: ParentNode = document) {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  // Spotlight: purely a colour change under the cursor, so it stays on even with
-  // reduced motion — nothing moves.
-  for (const card of cards) {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
-  }
 
   if (reduced) return;
 
@@ -71,7 +64,7 @@ export function initCards(root: ParentNode = document) {
   const below = cards.filter((c) => c.getBoundingClientRect().top > innerHeight * 0.92);
   for (const c of below) {
     c.style.opacity = '0';
-    c.style.transform = 'translateY(40px)';
+    c.style.transform = 'translateY(16px)';
   }
   let lastAt = 0, chain = 0;
   for (const c of below) {
@@ -81,28 +74,14 @@ export function initCards(root: ParentNode = document) {
         const now = performance.now();
         chain = now - lastAt < 120 ? chain + 1 : 0;
         lastAt = now;
-        animate(c, { opacity: [0, 1], y: [40, 0] }, {
-          delay: chain * 0.09,
-          type: 'spring',
-          stiffness: 140,
-          damping: 22,
+        animate(c, { opacity: [0, 1], y: [16, 0] }, {
+          delay: chain * 0.06,
+          duration: 0.5,
+          ease: [0.16, 1, 0.3, 1], // --ease-out
         });
       },
       { amount: 'some', margin: '0px 0px -6% 0px' },
     );
   }
 
-  // Tilt: a few degrees toward the pointer, sprung back on leave.
-  if (!finePointer) return;
-  for (const card of cards) {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
-      animate(card, { rotateX: -py * 5, rotateY: px * 7 }, { type: 'spring', stiffness: 260, damping: 26 });
-    });
-    card.addEventListener('pointerleave', () => {
-      animate(card, { rotateX: 0, rotateY: 0 }, { type: 'spring', stiffness: 180, damping: 18 });
-    });
-  }
 }

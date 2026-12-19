@@ -18,7 +18,7 @@ import { Resvg } from '@resvg/resvg-js';
 
 const FONT_DIR = path.join(process.cwd(), 'assets/og-fonts');
 const fonts = [
-  { name: 'Unbounded', data: fs.readFileSync(path.join(FONT_DIR, 'Unbounded-800.ttf')), weight: 800 as const, style: 'normal' as const },
+  { name: 'Unbounded', data: fs.readFileSync(path.join(FONT_DIR, 'Unbounded-500.woff')), weight: 500 as const, style: 'normal' as const },
   { name: 'IBM Plex Mono', data: fs.readFileSync(path.join(FONT_DIR, 'IBMPlexMono-400.ttf')), weight: 400 as const, style: 'normal' as const },
 ];
 
@@ -35,9 +35,9 @@ const DISPLAY = 'Unbounded';
 type Status = 'shipped' | 'in-progress' | 'planned';
 
 const STATUS_LABEL: Record<Status, string> = {
-  shipped: 'SHIPPED',
-  'in-progress': 'IN PROGRESS',
-  planned: 'PLANNED',
+  shipped: 'Shipped',
+  'in-progress': 'In progress',
+  planned: 'Planned',
 };
 
 /** The status square from the site: filled, half-filled, or hollow. */
@@ -116,12 +116,12 @@ export async function renderOg({ title, status, facts, domain }: OgOptions): Pro
                 alignItems: 'center',
                 fontFamily: MONO,
                 fontSize: '22px',
-                letterSpacing: '4px',
+                letterSpacing: '0px',
                 color: MIST,
               },
               children: [
-                { type: 'div', props: { children: 'BRANDON GREENE' } },
-                { type: 'div', props: { children: domain.toUpperCase() } },
+                { type: 'div', props: { children: 'Brandon Greene' } },
+                { type: 'div', props: { children: domain } },
               ],
             },
           },
@@ -133,7 +133,7 @@ export async function renderOg({ title, status, facts, domain }: OgOptions): Pro
               style: {
                 display: 'flex',
                 fontFamily: DISPLAY,
-                fontWeight: 800,
+                fontWeight: 500,
                 fontSize: `${titleSize(title)}px`,
                 lineHeight: 1.12,
                 color: FROST,
@@ -170,7 +170,7 @@ export async function renderOg({ title, status, facts, domain }: OgOptions): Pro
                       {
                         type: 'div',
                         props: {
-                          style: { display: 'flex', alignItems: 'center', color: statusColor, letterSpacing: '2px' },
+                          style: { display: 'flex', alignItems: 'center', color: statusColor, letterSpacing: '0px' },
                           children: status
                             ? [statusMark(status), { type: 'div', props: { children: STATUS_LABEL[status] } }]
                             : [],
