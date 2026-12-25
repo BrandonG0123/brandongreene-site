@@ -50,7 +50,7 @@ const words = title.split(' ');
     <p class="hero__lede">{lede}</p>
 
     <div class="hero__actions">
-      <a class="btn btn--primary" href="#work" data-tour>See my work</a>
+      <a class="btn btn--primary" href="#work" data-tour>See the work</a>
       <a class="btn" href="/about">About me</a>
     </div>
   </div>
@@ -77,7 +77,7 @@ const words = title.split(' ');
   // what a tap changes on screen; if something new appears (here, the Pause
   // motion button), it treats the tap as a hover and swallows the click, so
   // the first tap on any button on this page did nothing. And while the guided
-  // scroll ("See my work") is running it waits, so building the shader can't
+  // scroll ("See the work") is running it waits, so building the shader can't
   // stutter the scroll; the hero is leaving the screen anyway.
   if (hero && !reduced) {
     const events = ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll'] as const;

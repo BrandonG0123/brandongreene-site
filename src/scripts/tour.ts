@@ -1,5 +1,5 @@
 /**
- * "See my work", guided.
+ * "See the work", guided.
  *
  * A plain jump to #work flies through the pinned serve chapter in half a second:
  * the stage holds still while the figure whips through the whole serve, so it
