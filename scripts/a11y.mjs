@@ -50,6 +50,21 @@ for (const theme of THEMES) {
         violations++;
         continue;
       }
+      // The header's Pause motion switch belongs only where the drift runs: on
+      // ambient pages in the dark theme, never in reading mode. Its own display
+      // value is read, so the closed phone menu around it doesn't matter.
+      const motion = await page.evaluate(() => {
+        const btn = document.querySelector('[data-motion-switch]');
+        return btn && {
+          shown: getComputedStyle(btn).display !== 'none',
+          ambient: document.documentElement.classList.contains('has-ambient'),
+        };
+      });
+      if (motion && motion.shown !== (motion.ambient && theme === 'dark')) {
+        console.error(`FAIL ${route}  [${theme}/${vp.name}] Pause motion switch is ${motion.shown ? 'shown' : 'hidden'}, expected the opposite`);
+        violations++;
+      }
+
       const { violations: v } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       checks++;
 

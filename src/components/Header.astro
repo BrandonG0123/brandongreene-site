@@ -182,8 +182,11 @@ const isCurrent = (href: string) => path === href || path.startsWith(href + '/')
 <style>
   .motion-toggle { display: none; align-items: center; gap: var(--space-2); }
   :global(:root.has-ambient.js) .motion-toggle { display: inline-flex; }
-  /* Reading mode is still, and so is reduced motion: nothing to pause. */
-  :global(:root[data-theme='light']) .motion-toggle { display: none; }
+  /* Reading mode has no drift, and reduced motion has nothing moving at all, so
+     there is nothing here to pause. (The home hero's live 3D still turns in
+     reading mode; it has its own pause button.) The selector repeats
+     .has-ambient.js because it has to outrank the rule above. */
+  :global(:root.has-ambient.js[data-theme='light']) .motion-toggle { display: none; }
   @media (prefers-reduced-motion: reduce) {
     :global(:root.has-ambient.js) .motion-toggle { display: none; }
   }
