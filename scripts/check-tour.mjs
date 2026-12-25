@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks the home page's guided scroll ("See the work", src/scripts/tour.ts)
+ * Checks the home page's guided scroll ("See my work", src/scripts/tour.ts)
  * against the built site:
  *
  *   npm run build && node scripts/check-tour.mjs

@@ -174,7 +174,7 @@ each project's real viewer.
   stay still for reading. Hidden during the About intro, in reading mode, with
   reduced motion, and without JavaScript (the switch needs it). Keep it this
   quiet: an earlier pass cut background motion that competed with the content.
-- The one exception is the reader's own request: "See the work" walks down
+- The one exception is the reader's own request: "See my work" walks down
   through the serve at reading pace (`src/scripts/tour.ts`). The reader started
   it, and any scroll, tap or click stops it on the spot; a key skips to the end.
   Tune the pace with the constants at the top of that file, not by shortening
