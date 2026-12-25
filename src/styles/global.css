@@ -883,11 +883,17 @@ body::after {
    ========================================================================== */
 
 @media print {
-  :root {
+  /* Browsers paint the page margins from color-scheme, not from --bg, so the
+     dark theme printed a black border round white paper. Reading mode is named
+     too: its selector outranks a bare :root and would print cream. */
+  :root, :root[data-theme='light'] {
+    color-scheme: light;
     --bg: #fff; --fg: #000; --fg-muted: #333;
     --accent: #000; --rule: #999; --hairline: #ccc;
   }
-  .site-header, .site-footer, .skip-link, .theme-toggle, .no-print { display: none !important; }
+  .site-header, .site-footer, .skip-link, .theme-toggle, .cursor-glow, .no-print { display: none !important; }
+  /* The film grain is for screens; on paper it is specks. */
+  body::after { display: none; }
   body { font-size: 10.5pt; line-height: 1.4; }
   .sheet { display: block; padding: 0; }
   .column, .measure { max-width: none; }

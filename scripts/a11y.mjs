@@ -79,6 +79,21 @@ for (const theme of THEMES) {
           console.error(`    ${item.helpUrl}`);
         }
       }
+
+      // The résumé gets printed: from either theme it must be white to the
+      // edge. A dark color-scheme paints the page margins black.
+      if (route.startsWith('/resume')) {
+        await page.emulateMedia({ media: 'print' });
+        const paper = await page.evaluate(() => ({
+          scheme: getComputedStyle(document.documentElement).colorScheme,
+          ground: getComputedStyle(document.body).backgroundColor,
+        }));
+        if (paper.scheme !== 'light' || paper.ground !== 'rgb(255, 255, 255)') {
+          console.error(`FAIL ${route}  [${theme}/${vp.name}] prints with a ${paper.scheme} scheme on ${paper.ground}, expected light on white`);
+          violations++;
+        }
+        await page.emulateMedia({ media: null });
+      }
     }
     await page.close();
   }
