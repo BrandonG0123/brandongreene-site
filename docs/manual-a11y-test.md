@@ -113,7 +113,7 @@ Open the links rotor.
 
 | Step | Expected |
 |---|---|
-| Print preview `/resume` | **One page.** Header, footer and theme toggle gone. No URL clutter appended to links. |
+| Print preview `/resume` | **One page.** Header, footer and theme toggle gone. No URL clutter appended to links. At 150% scale it runs to more pages, and no heading or entry is cut between them. |
 | Print preview a project page | Readable in black on white; external link URLs shown in full so they're usable on paper |
 
 ---

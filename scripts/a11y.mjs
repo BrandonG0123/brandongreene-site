@@ -92,6 +92,25 @@ for (const theme of THEMES) {
           console.error(`FAIL ${route}  [${theme}/${vp.name}] prints with a ${paper.scheme} scheme on ${paper.ground}, expected light on white`);
           violations++;
         }
+        // No heading or entry may be cut by a page turn, and no heading may be
+        // left alone at the foot of a page.
+        const cuttable = await page.evaluate(() => {
+          const name = (el) => el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+          const whole = (el) => getComputedStyle(el).breakInside === 'avoid';
+          const headings = [...document.querySelectorAll('.resume h1, .resume h2')]
+            .filter((el) => {
+              const block = el.closest('.resume-head') ?? el;
+              return !whole(block) || getComputedStyle(block).breakAfter !== 'avoid';
+            });
+          // An entry is a dt with its dd, so the box holding both must stay whole.
+          const entries = [...document.querySelectorAll('.resume dt')]
+            .filter((el) => el.parentElement.tagName !== 'DIV' || !whole(el.parentElement));
+          return [...headings, ...entries].map(name);
+        });
+        if (cuttable.length) {
+          console.error(`FAIL ${route}  [${theme}/${vp.name}] can be cut between two printed pages: ${cuttable.join('; ')}`);
+          violations++;
+        }
         await page.emulateMedia({ media: null });
       }
     }

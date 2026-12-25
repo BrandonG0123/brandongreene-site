@@ -63,13 +63,13 @@ const projects = await Promise.all(
         <dl class="resume-items">
           {
             projects.map((p) => (
-              <>
+              <div class="resume-item">
                 <dt>
                   <a href={`/projects/${p.slug}`}>{p.name}</a>{' '}
                   <span class="mono-label">{p.dates}</span>
                 </dt>
                 <dd>{p.text}</dd>
-              </>
+              </div>
             ))
           }
         </dl>
@@ -82,8 +82,10 @@ const projects = await Promise.all(
       <section aria-labelledby="r-academics">
         <h2 id="r-academics">Academics</h2>
         <dl class="resume-items">
-          <dt>Independent study: AI and machine learning <span class="mono-label">2026 — 2027</span></dt>
-          <dd>Year-long independent study supervised by my computer science teacher.</dd>
+          <div class="resume-item">
+            <dt>Independent study: AI and machine learning <span class="mono-label">2026 — 2027</span></dt>
+            <dd>Year-long independent study supervised by my computer science teacher.</dd>
+          </div>
         </dl>
         {/* TODO Brandon: coursework worth naming, maths competitions and results,
             test scores if you want them here. Real numbers only. */}
@@ -92,10 +94,14 @@ const projects = await Promise.all(
       <section aria-labelledby="r-activities">
         <h2 id="r-activities">Activities</h2>
         <dl class="resume-items">
-          <dt>Tennis</dt>
-          <dd>Played since childhood: school team and tournaments.</dd>
-          <dt>Chess — competitive</dt>
-          <dd>Rated over-the-board tournaments, and online.</dd>
+          <div class="resume-item">
+            <dt>Tennis</dt>
+            <dd>Played since childhood: school team and tournaments.</dd>
+          </div>
+          <div class="resume-item">
+            <dt>Chess — competitive</dt>
+            <dd>Rated over-the-board tournaments, and online.</dd>
+          </div>
         </dl>
       </section>
 
@@ -150,5 +156,13 @@ const projects = await Promise.all(
     .resume-items dt { margin-top: 0.5em; }
     .resume-more { margin-top: var(--space-2); }
     .resume-more a::after { content: ' (' attr(data-address) ')'; }
+    /* If it runs past one sheet (larger print scale, smaller paper), the page
+       turns between entries: never through one, never just under a heading. */
+    .resume-head, .resume section, .resume h2, .resume p, .resume-item { break-inside: avoid; }
+    .resume-head, .resume h2 { break-after: avoid; }
+    .resume-more { break-before: avoid; }
+    /* Projects is too long to move whole without leaving a big gap, so it alone
+       may turn the page, between two projects. */
+    .resume section[aria-labelledby='r-projects'] { break-inside: auto; }
   }
 </style>
