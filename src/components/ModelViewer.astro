@@ -30,7 +30,7 @@ const { src, description, caption } = Astro.props;
   <div class="viewer__bar">
     <span class="viewer__hint" aria-hidden="true">Drag or use arrow keys to turn</span>
     <button type="button" class="viewer__btn" data-viewer-reset>Reset view</button>
-    <button type="button" class="viewer__btn" data-viewer-pause aria-pressed="false">Pause rotation</button>
+    <button type="button" class="viewer__btn" data-viewer-pause>Pause motion</button>
   </div>
 
   <figcaption class="viewer__caption">{caption}</figcaption>
@@ -151,7 +151,7 @@ const { src, description, caption } = Astro.props;
     color: var(--fg);
     background: transparent;
     border: 1px solid var(--rule);
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     cursor: pointer;
   }

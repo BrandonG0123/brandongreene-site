@@ -2,20 +2,20 @@
  * Project model viewer: an orbitable 3D object rendered as a hologram — crisp
  * CAD edges, a fresnel glass body, and a scan line sweeping through it.
  *
- * This module pulls in three.js (~170 KB gz) and is only ever loaded with a
- * dynamic import from project pages, after the text has painted. The home page
- * never downloads it.
+ * Load three.js only when the model is near the viewport. Project cards
+ * also wait for the first pointer movement before replacing their still.
  *
  * Accessibility:
  *  - the canvas is keyboard-operable (arrow keys orbit, Home resets) and labelled
- *  - auto-rotation has a visible pause control (WCAG 2.2.2) and never runs with
- *    prefers-reduced-motion; orbiting by hand still works, since the user moves it
+ *  - one button pauses rotation and scanning (WCAG 2.2.2). Reduced motion
+ *    turns both off. Orbiting by hand still works in either case.
  *  - wheel zoom is OFF, so scrolling the page is never hijacked by the canvas
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { motionPaused } from './motion-pref';
 
 const VERT = /* glsl */ `
 varying vec3 vNormal;
@@ -128,11 +128,17 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
   geometry.computeVertexNormals();
   const height = size.y * k;
 
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Start with the site's choice, then keep the reader's changes local.
+  let paused = mode === 'full' && motionPaused();
+  const rest = height * 0.55;
+  const sweepStart = -0.05 * height;
+  const sweepRange = 1.4375 * height;
   const uniforms = {
-    uIce: { value: new THREE.Color(css('--ice', '#4DF3FF')) },
-    uViolet: { value: new THREE.Color(css('--violet', '#8B5CFF')) },
-    uSweep: { value: 0 },
-    uLight: { value: document.documentElement.dataset.theme === 'light' ? 1 : 0 },
+    uIce: { value: new THREE.Color() },
+    uViolet: { value: new THREE.Color() },
+    uSweep: { value: reduced.matches || paused ? rest : mode === 'full' ? sweepStart : 0 },
+    uLight: { value: 0 },
   };
 
   const body = new THREE.Mesh(
@@ -146,20 +152,34 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
   scene.add(rig);
   rig.add(body);
 
-  const edgeMat = new THREE.LineBasicMaterial({ color: css('--ice', '#4DF3FF'), transparent: true, opacity: 0.85 });
+  const edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 });
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 24), edgeMat);
   rig.add(edges);
 
-  // Measurement floor: a grid like the scan mat, fading out radially.
-  const grid = new THREE.GridHelper(4, 32, css('--rule', '#5B677B'), css('--rule', '#5B677B'));
-  const gridMat = grid.material as THREE.Material;
-  gridMat.transparent = true;
-  gridMat.opacity = 0.32;
+  // Every line on the scan mat uses the same colour. Ignore GridHelper's
+  // baked-in vertex colours so the material can follow the theme.
+  const grid = new THREE.GridHelper(4, 32);
+  grid.material.vertexColors = false;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.32;
   scene.add(grid);
+
+  const applyTheme = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    uniforms.uIce.value.set(css('--ice', '#4DF3FF'));
+    uniforms.uViolet.value.set(css('--violet', '#8B5CFF'));
+    uniforms.uLight.value = light ? 1 : 0;
+    edgeMat.color.set(light ? css('--fg', '#1A1C1E') : uniforms.uIce.value);
+    grid.material.color.set(css('--rule', '#5B677B'));
+  };
+  applyTheme();
 
   const target = new THREE.Vector3(0, height * 0.42, 0);
 
   const controls = new OrbitControls(camera, canvas);
+  // OrbitControls disables touch scrolling on connect. Let vertical swipes
+  // scroll the page and keep sideways drags for turning the model.
+  if (mode === 'full') canvas.style.touchAction = 'pan-y';
   controls.target.copy(target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
@@ -178,9 +198,8 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
   const home = { pos: camera.position.clone() };
 
   // ---- motion & controls -------------------------------------------------
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = reduced.matches;
-  try { if (localStorage.getItem('motion') === 'paused') paused = true; } catch { /* storage blocked */ }
+  const listeners = new AbortController();
+  const { signal } = listeners;
 
   const syncPause = () => {
     // Card previews never spin on their own: on a busy page they'd compete with
@@ -188,15 +207,14 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
     controls.autoRotate = mode === 'full' && !paused && !reduced.matches;
     if (pauseBtn) {
       pauseBtn.hidden = reduced.matches;
-      pauseBtn.setAttribute('aria-pressed', String(paused));
-      pauseBtn.textContent = paused ? 'Rotate' : 'Pause rotation';
+      pauseBtn.textContent = controls.autoRotate ? 'Pause motion' : 'Play motion';
     }
   };
   syncPause();
-  pauseBtn?.addEventListener('click', () => { paused = !paused; syncPause(); wake(); });
+  pauseBtn?.addEventListener('click', () => { paused = !paused; syncPause(); wake(); }, { signal });
   resetBtn?.addEventListener('click', () => {
     camera.position.copy(home.pos); controls.target.copy(target); controls.update(); wake();
-  });
+  }, { signal });
 
   // Keyboard orbit for people who can't drag (full viewer only).
   if (mode === 'full') canvas.addEventListener('keydown', (e) => {
@@ -212,15 +230,9 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
     camera.position.copy(new THREE.Vector3().setFromSpherical(sph).add(controls.target));
     controls.update();
     wake();
-  });
+  }, { signal });
 
-  window.addEventListener('themechange', () => {
-    uniforms.uIce.value.set(css('--ice', '#4DF3FF'));
-    uniforms.uViolet.value.set(css('--violet', '#8B5CFF'));
-    uniforms.uLight.value = document.documentElement.dataset.theme === 'light' ? 1 : 0;
-    edgeMat.color.set(document.documentElement.dataset.theme === 'light' ? css('--fg', '#1A1C1E') : css('--ice', '#4DF3FF'));
-    wake();
-  });
+  window.addEventListener('themechange', () => { applyTheme(); wake(); }, { signal });
 
   // ---- loop: runs only while visible, and only while something is moving ---
   // Hold the HORIZONTAL field of view constant: the scene was composed for a
@@ -238,7 +250,8 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
       : baseVFov;
     camera.updateProjectionMatrix();
   };
-  new ResizeObserver(() => { resize(); wake(); }).observe(canvas);
+  const resizeObserver = new ResizeObserver(() => { resize(); wake(); });
+  resizeObserver.observe(canvas);
   resize();
 
   // ---- follow the pointer ------------------------------------------------
@@ -266,30 +279,46 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
     wake();
   };
   const surface = opts.pointerSurface ?? canvas;
-  window.addEventListener('pointermove', onPagePointer, { passive: true });
-  surface.addEventListener('pointermove', onStagePointer, { passive: true });
-  surface.addEventListener('pointerleave', () => { hovering = false; wake(); });
+  window.addEventListener('pointermove', onPagePointer, { passive: true, signal });
+  surface.addEventListener('pointermove', onStagePointer, { passive: true, signal });
+  surface.addEventListener('pointerleave', () => { hovering = false; wake(); }, { signal });
+
+  if (mode === 'full') reduced.addEventListener('change', () => {
+    if (reduced.matches) {
+      hovering = false;
+      tilt.tx = tilt.x;
+      tilt.ty = tilt.y;
+    }
+    syncPause();
+    wake();
+  }, { signal });
 
   let raf = 0, visible = true, idleFrames = 0;
   const timer = new THREE.Timer();
   const tick = () => {
     timer.update();
-    const t = timer.getElapsed();
+    const dt = Math.min(timer.getDelta(), 0.1);
     tilt.x += (tilt.tx - tilt.x) * 0.06;
     tilt.y += (tilt.ty - tilt.y) * 0.06;
     rig.rotation.x = tilt.x;
     rig.rotation.y = tilt.y;
     const easing = Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.0005;
 
-    const rest = height * 0.55;
     const before = uniforms.uSweep.value;
     if (reduced.matches) uniforms.uSweep.value = rest;
     else if (hovering) uniforms.uSweep.value += (scanTarget - before) * 0.18;
-    // Full viewer: the scan line sweeps on its own (it has a pause control).
-    else if (mode === 'full') uniforms.uSweep.value = ((t * 0.28) % 1.25) * height * 1.15 - height * 0.05;
-    // Card: the line settles to rest and stays there.
-    else uniforms.uSweep.value += (rest - before) * 0.12;
-    const sweeping = (mode === 'full' && !reduced.matches && !hovering) || Math.abs(uniforms.uSweep.value - before) > 0.0005;
+    else if (controls.autoRotate) {
+      // Resume where the pointer or pause left the line, even after a long sleep.
+      uniforms.uSweep.value += dt * height * 0.322;
+      if (uniforms.uSweep.value >= sweepStart + sweepRange) uniforms.uSweep.value -= sweepRange;
+    } else {
+      // Finish the last fraction while paused so waking to redraw the theme
+      // won't move the line a little farther each time.
+      uniforms.uSweep.value = paused && Math.abs(rest - before) < 0.0001
+        ? rest
+        : before + (rest - before) * 0.12;
+    }
+    const sweeping = Math.abs(uniforms.uSweep.value - before) > 0.0005;
 
     const moved = controls.update();
     renderer.render(scene, camera);
@@ -297,12 +326,19 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
     idleFrames = moved || easing || controls.autoRotate || sweeping ? 0 : idleFrames + 1;
     raf = visible && !document.hidden && idleFrames < 30 ? requestAnimationFrame(tick) : 0;
   };
-  const wake = () => { idleFrames = 0; if (!raf && visible) raf = requestAnimationFrame(tick); };
+  const wake = () => {
+    idleFrames = 0;
+    if (!raf && visible) {
+      timer.reset();
+      raf = requestAnimationFrame(tick);
+    }
+  };
   controls.addEventListener('start', wake);
+  controls.addEventListener('change', wake);
 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? wake() : (cancelAnimationFrame(raf), (raf = 0)); });
   io.observe(host);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }, { signal });
 
   host.classList.add('viewer--ready');
   if (status) status.textContent = 'Model loaded. Drag, or use the arrow keys, to turn it.';
@@ -311,9 +347,18 @@ export async function mountViewer(host: HTMLElement, opts: ViewerOptions = {}): 
   return {
     dispose() {
       cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onPagePointer);
+      listeners.abort();
+      resizeObserver.disconnect();
       io.disconnect();
+      controls.removeEventListener('start', wake);
+      controls.removeEventListener('change', wake);
       controls.dispose();
+      timer.dispose();
+      grid.geometry.dispose();
+      grid.material.dispose();
+      edges.geometry.dispose();
+      edgeMat.dispose();
+      body.material.dispose();
       geometry.dispose();
       renderer.dispose();
     },
