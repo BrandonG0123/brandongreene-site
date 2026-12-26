@@ -23,7 +23,7 @@ const projects = await Promise.all(
     {
       slug: 'paper-trading',
       name: 'Paper trading',
-      text: 'A test of two written trading rules, with pretend money only. I chose the kinds of market, the paper account, the starting balance, the length and the daily report. AI wrote the code and picked the two rules.',
+      text: 'A one-month test of two written trading rules, with pretend money only. I chose the kinds of market, the starting balance, the length and the daily report. AI wrote the code and picked the two rules.',
     },
   ].map(async (item) => {
     const { started, status } = (await publicProject(item.slug)).data;
