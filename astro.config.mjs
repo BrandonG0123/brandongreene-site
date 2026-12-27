@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import { checkBuiltSite } from './scripts/lib/built-pages.mjs';
 
 // NOTE: provisional domain. Nothing has been purchased. Change this one value
 // when the domain is decided and canonical URLs, sitemap and RSS all follow.
@@ -16,6 +17,7 @@ export default defineConfig({
       // Draft and planned pages must never enter the sitemap.
       filter: (page) => !page.includes('/draft/'),
     }),
+    checkBuiltSite(), // Last, so the sitemap is on disk too.
   ],
   build: { inlineStylesheets: 'auto' },
   vite: {
