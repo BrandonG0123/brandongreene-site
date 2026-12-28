@@ -13,7 +13,8 @@ export async function GET(context) {
     items: entries.map((entry) => ({
       title: entry.data.title,
       pubDate: entry.data.date,
-      link: `/log#${entry.id}`,
+      // The RSS helper appends a slash after the fragment on relative links.
+      link: new URL(`/log#${entry.id}`, context.site).href,
     })),
   });
 }

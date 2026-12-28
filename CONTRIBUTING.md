@@ -168,6 +168,8 @@ each project's real viewer.
   control (WCAG 2.2.2). Site-wide that's the header's **Pause motion** switch
   (`src/scripts/motion-pref.ts`): one remembered choice that pauses the hero
   and the ambient drift together.
+- The viewer's **Pause motion** stops automatic rotation and lets the scan line
+  settle. After changing the viewer, run `npm run build && npm run test:viewer`.
 - **Ambient drift** (`src/components/Drift.astro`, `ambient` on `Base`): faint
   scan points crossing very slowly in front of the page, rare light streaks
   behind it. Browsing pages only (Home, Projects, Build log, About); articles

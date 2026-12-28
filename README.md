@@ -16,6 +16,9 @@ npm run dev          # http://localhost:4321
 npm test             # build + accessibility + links + budget
 ```
 
+`npm run build` also checks internal links, jump links and unpublished text.
+It needs no server or browser. `npm run test:links` adds the external links.
+
 Deploying: [DEPLOY.md](DEPLOY.md) and, for tank, [deploy/TANK-AGENT-BRIEF.md](deploy/TANK-AGENT-BRIEF.md).
 Contributing and adding a project: [CONTRIBUTING.md](CONTRIBUTING.md).
 

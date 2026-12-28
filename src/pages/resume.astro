@@ -1,9 +1,36 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE } from '../../astro.config.mjs';
+import { publicProject } from '../lib/visibility';
 
 // Derived, never hardcoded — change SITE in astro.config.mjs and this follows.
 const domain = new URL(SITE).hostname;
+
+// The start year and "present" come from the project files. A project without a
+// public page fails the build (see publicProject).
+const projects = await Promise.all(
+  [
+    {
+      slug: 'foot-scanner',
+      name: 'Foot scanner for custom orthotics',
+      text: 'Turns an iPhone scan of the sole of a foot into a 3D-printable insole shaped to fit the shoe. A personal engineering project, not a medical device. Claude Code wrote most of the code while I directed it.',
+    },
+    {
+      slug: 'forge',
+      name: 'Forge',
+      text: 'An iPhone and iPad app for training, food, sleep and recovery. I decide what it should do, pick between designs, use it on my own iPhone and report bugs. Claude does coding work and Codex reviews big changes.',
+    },
+    {
+      slug: 'paper-trading',
+      name: 'Paper trading',
+      text: 'A one-month test of two written trading rules, with pretend money only. I chose the kinds of market, the starting balance, the length and the daily report. AI wrote the code and picked the two rules.',
+    },
+  ].map(async (item) => {
+    const { started, status } = (await publicProject(item.slug)).data;
+    const year = started.getUTCFullYear();
+    return { ...item, dates: status === 'in-progress' ? `${year} — present` : `${year}` };
+  })
+);
 ---
 
 <Base
@@ -12,8 +39,8 @@ const domain = new URL(SITE).hostname;
 >
   <div class="wrap">
     <div class="resume">
-      <!-- DRAFT: only verified facts are here. Brandon — fill the marked gaps.
-           Nothing on this page may be an estimate or a guess. -->
+      {/* DRAFT: only verified facts are here. Brandon — fill the marked gaps.
+          Nothing on this page may be an estimate or a guess. */}
 
       <header class="resume-head">
         <h1>Brandon Greene</h1>
@@ -34,39 +61,54 @@ const domain = new URL(SITE).hostname;
       <section aria-labelledby="r-projects">
         <h2 id="r-projects">Projects</h2>
         <dl class="resume-items">
-          <dt>Foot scanner for custom orthotics <span class="mono-label">2026 — present</span></dt>
-          <dd>
-            Building a scanning and fabrication pipeline with the goal of making custom orthopedic
-            insoles cheaper to produce. In progress; work is documented in a dated{' '}
-            <a href="/log">build log</a>.
-          </dd>
+          {
+            projects.map((p) => (
+              <div class="resume-item">
+                <dt>
+                  <a href={`/projects/${p.slug}`}>{p.name}</a>{' '}
+                  <span class="mono-label">{p.dates}</span>
+                </dt>
+                <dd>{p.text}</dd>
+              </div>
+            ))
+          }
         </dl>
+        {/* On paper a link is only its words, so print adds each address. */}
+        <p class="resume-more">
+          <a href="/projects" data-address={`${domain}/projects`}>All projects</a> · <a href="/log" data-address={`${domain}/log`}>Dated build log</a>
+        </p>
       </section>
 
       <section aria-labelledby="r-academics">
         <h2 id="r-academics">Academics</h2>
         <dl class="resume-items">
-          <dt>Independent study: AI and machine learning <span class="mono-label">2026 — 2027</span></dt>
-          <dd>Year-long independent study supervised by my computer science teacher.</dd>
+          <div class="resume-item">
+            <dt>Independent study: AI and machine learning <span class="mono-label">2026 — 2027</span></dt>
+            <dd>Year-long independent study supervised by my computer science teacher.</dd>
+          </div>
         </dl>
-        <!-- TODO Brandon: coursework worth naming, maths competitions and results,
-             test scores if you want them here. Real numbers only. -->
+        {/* TODO Brandon: coursework worth naming, maths competitions and results,
+            test scores if you want them here. Real numbers only. */}
       </section>
 
       <section aria-labelledby="r-activities">
         <h2 id="r-activities">Activities</h2>
         <dl class="resume-items">
-          <dt>Tennis</dt>
-          <dd>Played since childhood: school team and tournaments.</dd>
-          <dt>Chess — competitive</dt>
-          <dd>Rated over-the-board tournaments, and online.</dd>
+          <div class="resume-item">
+            <dt>Tennis</dt>
+            <dd>Played since childhood: school team and tournaments.</dd>
+          </div>
+          <div class="resume-item">
+            <dt>Chess — competitive</dt>
+            <dd>Rated over-the-board tournaments, and online.</dd>
+          </div>
         </dl>
       </section>
 
       <section aria-labelledby="r-skills">
         <h2 id="r-skills">Skills</h2>
-        <!-- Plain list, deliberately. No percentage bars: they encode a claim
-             nobody can verify and they fail as accessible content. -->
+        {/* Plain list, deliberately. No percentage bars: they encode a claim
+            nobody can verify and they fail as accessible content. */}
         <p>
           Python, JavaScript and TypeScript, and Swift (iOS), working with AI coding agents such as
           Claude Code; mathematics, machine learning, and 3D printing on a Bambu printer.
@@ -97,9 +139,30 @@ const domain = new URL(SITE).hostname;
   .resume-items { margin: 0; }
   .resume-items dt { font-weight: 700; margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: baseline; justify-content: space-between; }
   .resume-items dd { margin: var(--space-1) 0 0; }
+  .resume-more { margin: var(--space-4) 0 0; }
+  /* Touch: taller link targets. The negative margin gives the space back, so
+     the rows stay where they were. */
+  @media (pointer: coarse), (max-width: 40rem) {
+    .resume-items dt a { padding-block: var(--space-3); margin-block: calc(-1 * var(--space-3)); }
+    .resume-more a { padding-block: var(--space-3); }
+  }
+  /* Three projects have to share one sheet with everything else, so the gaps
+     tighten on paper and the type stays the same size. */
   @media print {
     .resume { padding-block: 0; max-width: none; }
-    .resume h2 { margin-top: 0.9em; }
+    .resume p { margin-bottom: 0; }
+    .resume-head { padding-bottom: var(--space-2); margin-bottom: var(--space-3); }
+    .resume h2 { margin-top: 0.9em; margin-bottom: var(--space-2); padding-bottom: var(--space-1); }
     .resume-items dt { margin-top: 0.5em; }
+    .resume-more { margin-top: var(--space-2); }
+    .resume-more a::after { content: ' (' attr(data-address) ')'; }
+    /* If it runs past one sheet (larger print scale, smaller paper), the page
+       turns between entries: never through one, never just under a heading. */
+    .resume-head, .resume section, .resume h2, .resume p, .resume-item { break-inside: avoid; }
+    .resume-head, .resume h2 { break-after: avoid; }
+    .resume-more { break-before: avoid; }
+    /* Projects is too long to move whole without leaving a big gap, so it alone
+       may turn the page, between two projects. */
+    .resume section[aria-labelledby='r-projects'] { break-inside: auto; }
   }
 </style>

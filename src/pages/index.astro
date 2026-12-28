@@ -20,16 +20,17 @@ const entryCounts = Object.fromEntries(
   all.map((p) => [p.id, logEntries.filter((e) => e.data.project === p.id).length])
 );
 
-// The hero's live readout: the most recently updated in-progress project. Only
-// ever something that genuinely exists and is genuinely in progress.
+// Prefer featured work so a page can't replace the main project in
+// "Now building" just because it's newer.
 const lastTouched = (slug: string, fallback: Date) => {
   const dates = logEntries.filter((e) => e.data.project === slug).map((e) => e.data.date.valueOf());
   return new Date(Math.max(fallback.valueOf(), ...dates));
 };
-const current = all
+const inProgress = all
   .filter((p) => p.data.status === 'in-progress' && !p.data.placeholder)
   .map((p) => ({ p, when: lastTouched(p.id, p.data.updated ?? p.data.started) }))
-  .sort((a, b) => b.when.valueOf() - a.when.valueOf())[0];
+  .sort((a, b) => b.when.valueOf() - a.when.valueOf());
+const current = inProgress.find(({ p }) => p.data.featured) ?? inProgress[0];
 
 const projectTitles = Object.fromEntries(all.map((p) => [p.id, p.data.title]));
 

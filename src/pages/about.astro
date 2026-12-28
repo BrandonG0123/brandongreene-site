@@ -1,6 +1,33 @@
 ---
 import Base from '../layouts/Base.astro';
 import AboutIntro from '../components/AboutIntro.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { publicProject } from '../lib/visibility';
+
+// Status comes from the project files, so it can't go stale here. A project
+// without a public page fails the build (see publicProject).
+const scanner = await publicProject('foot-scanner');
+
+const others = await Promise.all(
+  [
+    {
+      slug: 'forge',
+      name: 'Forge',
+      text: 'An iPhone and iPad app for training, food, sleep and recovery, built first for my own use, with AI coding tools.',
+    },
+    {
+      // Don't say whether the month has started: the project page does.
+      slug: 'paper-trading',
+      name: 'Paper trading',
+      text: 'A one-month test of two written trading rules, using pretend money: I chose the setup, and AI wrote the code and picked the rules.',
+    },
+    {
+      slug: 'roblox-games',
+      name: 'Hushwick and Wickmere',
+      text: 'Two small Roblox town games: AI built both, and I decide if and when they go public.',
+    },
+  ].map(async (item) => ({ ...item, status: (await publicProject(item.slug)).data.status }))
+);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -32,8 +59,8 @@ const jsonLd = {
     </div>
 
     <div class="column" data-about-text>
-      <!-- DRAFT: Brandon, this is a skeleton built from the interview. Rewrite in
-           your own words and add the specifics marked below. -->
+      {/* DRAFT: Brandon, this was built from the interview and the four project
+          files. Rewrite it in your own words. */}
 
       <p class="lede" style="font-size:var(--step-1);line-height:1.5">
         I'm a high school student in the class of 2027, working on software, machine learning and
@@ -47,14 +74,39 @@ const jsonLd = {
 
       <h2 id="now">What I'm working on</h2>
       <p>
-        I'm a few weeks into a year-long independent study in AI and machine learning, supervised by
-        my computer science teacher. The idea came out of a conversation with my college advisor and
-        lined up with things I already wanted to build.
+        In September 2026 I started a year-long independent study in AI and machine learning,
+        supervised by my computer science teacher. The idea came out of a conversation with my
+        college advisor and lined up with things I already wanted to build.
       </p>
-      <p>
-        The main project is a foot scanner aimed at making custom orthopedic insoles cheaper to
-        produce. It is early. The <a href="/log">build log</a> is where the actual week-to-week work
-        lives, including the parts that don't work yet.
+      <div class="now-project now-project--main">
+        <p class="now-head">
+          <a href={`/projects/${scanner.id}`}>Foot scanner</a>{' '}
+          <StatusBadge status={scanner.data.status} />
+        </p>
+        <p>
+          This is my main project. It began with the aim of making custom insoles cheaper to
+          produce, and it now turns an iPhone scan of the sole of a foot into a 3D-printable insole
+          shaped to fit the shoe. It is a personal engineering project, not a medical device. Claude
+          Code wrote most of the code while I directed it.
+        </p>
+      </div>
+      <p class="now-others">I also have three other projects:</p>
+      <ul class="now-list">
+        {
+          others.map((p) => (
+            <li class="now-project">
+              <p class="now-head">
+                <a href={`/projects/${p.slug}`}>{p.name}</a>{' '}
+                <StatusBadge status={p.status} />
+              </p>
+              <p>{p.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="now-log">
+        The <a href="/log">build log</a> holds dated entries. Each project's own page says where that
+        project stands, including what failed.
       </p>
 
       <h2 id="tennis">Tennis</h2>
@@ -80,6 +132,40 @@ const jsonLd = {
 </script>
 
 <style>
+  /* Projects as a ruled parts list: name on the left, status on the right, one
+     plain description underneath. The main project keeps full-strength text. */
+  .now-project {
+    max-width: var(--measure);
+    border-top: 1px solid var(--hairline);
+    padding-block: var(--space-2) var(--space-4);
+  }
+  .now-project--main { border-top-color: var(--rule); margin-bottom: var(--space-2); }
+  .now-project p { margin: 0; }
+  .now-project .now-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+  }
+  /* The name is the tap target, so it is a full 44px tall. */
+  .now-head a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
+  /* Closer to the list it introduces than to the project above it. */
+  .now-others { margin-bottom: var(--space-3); }
+  .now-list {
+    list-style: none;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .now-list .now-project p:not(.now-head) { color: var(--fg-muted); }
+
+  /* Touch: a taller target for the link in the sentence. Padding on an inline
+     link doesn't move the lines around it. */
+  @media (pointer: coarse), (max-width: 40rem) {
+    .now-log a { padding-block: var(--space-3); }
+  }
+
   /* Phones: the facts rail repeats what the intro's pieces already say. */
   @media (max-width: 40rem) {
     .rail { display: none; }
